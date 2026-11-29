@@ -100,3 +100,14 @@ export async function getProfileByUserId(userId: string): Promise<Musician | nul
   // userId est @unique dans le schéma : findUnique est possible (un compte = un profil).
   return prisma.profile.findUnique({ where: { userId }, include: musicianInclude });
 }
+
+/** Quelques profils pour l'aperçu de l'accueil : les premiers par ordre alphabétique. */
+export async function getMusicianPreview(count: number): Promise<Musician[]> {
+  // Profile n'a pas de date de création : sans migration, on ne peut pas
+  // montrer « les derniers inscrits ». L'ordre alphabétique est stable et simple.
+  return prisma.profile.findMany({
+    include: musicianInclude,
+    orderBy: { name: "asc" },
+    take: count, // take = LIMIT en SQL : seulement les « count » premiers
+  });
+}

@@ -6,9 +6,15 @@ import type { Musician } from "@/lib/musicians";
 
 interface MusicianCardProps {
   musician: Musician;
+  /** Niveau du titre (nom du musicien) : h2 sous le h1 de /musiciens, h3 sous un
+   *  h2 de section sur l'accueil. Les titres doivent se suivre sans saut. */
+  headingLevel?: "h2" | "h3";
 }
 
-export default function MusicianCard({ musician }: MusicianCardProps) {
+export default function MusicianCard({ musician, headingLevel = "h2" }: MusicianCardProps) {
+  // Une variable avec une majuscule peut servir de balise JSX : <Heading> donne <h2> ou <h3>.
+  const Heading = headingLevel;
+
   return (
     // h-full + flex-col : toutes les cartes d'une même ligne ont la même hauteur,
     // et mt-auto sur le bouton l'aligne en bas, quelle que soit la quantité de badges.
@@ -16,7 +22,7 @@ export default function MusicianCard({ musician }: MusicianCardProps) {
       <div className="flex items-center gap-4">
         <Avatar name={musician.name} hue={musician.hue} />
         <div>
-          <h2 className="text-lg font-bold">{musician.name}</h2>
+          <Heading className="text-lg font-bold">{musician.name}</Heading>
           <p className="text-sm text-muted">{musician.city}</p>
         </div>
       </div>
