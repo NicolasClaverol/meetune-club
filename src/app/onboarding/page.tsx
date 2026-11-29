@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import ProfileForm from "@/components/profile/ProfileForm";
+import { FormSkeleton } from "@/components/ui/Skeleton";
 import { getProfileByUserId, getReferenceLists } from "@/lib/musicians";
 import { requireUserId } from "@/lib/session";
 import { EMPTY_PROFILE } from "@/lib/validation";
@@ -33,13 +34,7 @@ export default function OnboardingPage() {
       </p>
 
       <div className="mt-8">
-        <Suspense
-          fallback={
-            <p role="status" className="text-muted">
-              Chargement du formulaire…
-            </p>
-          }
-        >
+        <Suspense fallback={<FormSkeleton label="Chargement du formulaire…" />}>
           <OnboardingForm />
         </Suspense>
       </div>

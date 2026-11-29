@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import RequestList from "@/components/contact/RequestList";
+import { RequestListSkeleton } from "@/components/ui/Skeleton";
 import { getRequestsForUser } from "@/lib/contacts";
 import { getProfileByUserId } from "@/lib/musicians";
 import { requireUserId } from "@/lib/session";
@@ -48,13 +49,7 @@ export default function MessagesPage() {
       <p className="mt-2 text-muted">Vos demandes de contact, reçues et envoyées.</p>
 
       <div className="mt-8">
-        <Suspense
-          fallback={
-            <p role="status" className="text-muted">
-              Chargement de vos messages…
-            </p>
-          }
-        >
+        <Suspense fallback={<RequestListSkeleton label="Chargement de vos messages…" />}>
           <Requests />
         </Suspense>
       </div>

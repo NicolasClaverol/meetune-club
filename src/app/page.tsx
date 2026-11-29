@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import MusicianCard from "@/components/musicians/MusicianCard";
+import { CardGridSkeleton } from "@/components/ui/Skeleton";
 import { getMusicianPreview } from "@/lib/musicians";
 import { getSessionUser } from "@/lib/session";
 
@@ -75,22 +76,6 @@ async function MusicianPreview() {
         </li>
       ))}
     </ul>
-  );
-}
-
-// Squelette de l'aperçu, de la taille des vraies cartes, pendant la lecture en base.
-function PreviewSkeleton() {
-  return (
-    <div role="status" className="grid grid-cols-1 gap-6 md:grid-cols-3">
-      <span className="sr-only">Chargement des profils…</span>
-      {Array.from({ length: PREVIEW_COUNT }, (_, index) => (
-        <div
-          key={index}
-          aria-hidden="true"
-          className="h-72 rounded-2xl border border-white/10 bg-surface motion-safe:animate-pulse"
-        />
-      ))}
-    </div>
   );
 }
 
@@ -176,7 +161,15 @@ export default function Home() {
           </Link>
         </div>
         <div className="mt-6">
-          <Suspense fallback={<PreviewSkeleton />}>
+          <Suspense
+            fallback={
+              <CardGridSkeleton
+                count={PREVIEW_COUNT}
+                label="Chargement des profils…"
+                columns="md:grid-cols-3"
+              />
+            }
+          >
             <MusicianPreview />
           </Suspense>
         </div>

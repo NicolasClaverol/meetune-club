@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import ProfileForm from "@/components/profile/ProfileForm";
+import { FormSkeleton } from "@/components/ui/Skeleton";
 import { getProfileByUserId, getReferenceLists, type Musician } from "@/lib/musicians";
 import { requireUserId } from "@/lib/session";
 import type { ProfileValues } from "@/lib/validation";
@@ -62,13 +63,7 @@ export default function EditProfilePage() {
       <p className="mt-2 text-muted">Modifiez les informations visibles par les autres musiciens.</p>
 
       <div className="mt-6">
-        <Suspense
-          fallback={
-            <p role="status" className="text-muted">
-              Chargement de votre profil…
-            </p>
-          }
-        >
+        <Suspense fallback={<FormSkeleton label="Chargement de votre profil…" />}>
           <EditProfileForm />
         </Suspense>
       </div>

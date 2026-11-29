@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import FilterPanel from "@/components/musicians/FilterPanel";
 import MusicianResults from "@/components/musicians/MusicianResults";
+import { CardGridSkeleton } from "@/components/ui/Skeleton";
 
 export const metadata: Metadata = {
   title: "Explorer les musiciens · Meetune Club",
@@ -28,9 +29,11 @@ export default function MusiciansPage({ searchParams }: PageProps<"/musiciens">)
         <div>
           <Suspense
             fallback={
-              <p role="status" className="text-muted">
-                Chargement des musiciens…
-              </p>
+              <CardGridSkeleton
+                count={6}
+                label="Chargement des musiciens…"
+                columns="md:grid-cols-2 xl:grid-cols-3"
+              />
             }
           >
             <MusicianResults searchParams={searchParams} />
