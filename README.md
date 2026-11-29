@@ -81,6 +81,7 @@ _À compléter._
 
 ## Limites connues
 
+- Sans commune choisie dans les suggestions, le filtre par nom de ville tient compte des accents (« beziers » ne trouve pas « Béziers »).
 - Distances calculées depuis le centre de la commune, à vol d'oiseau, et non depuis une adresse précise.
 - Profils créés avant la recherche par proximité : sans coordonnées, ils n'apparaissent pas dans les recherches par distance tant que leur propriétaire n'a pas choisi sa commune dans la liste.
 - Dépendance à une API externe : si elle ne répond pas, les suggestions sont indisponibles, l'enregistrement d'un changement de commune est refusé, et la recherche revient au filtre par nom de ville.
