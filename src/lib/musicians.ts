@@ -94,3 +94,9 @@ export async function getReferenceLists(): Promise<ReferenceLists> {
 export const getMusicianById = cache(async (id: string): Promise<Musician | null> => {
   return prisma.profile.findUnique({ where: { id }, include: musicianInclude });
 });
+
+/** Profil du compte connecté, ou null s'il n'a pas encore créé son profil. */
+export async function getProfileByUserId(userId: string): Promise<Musician | null> {
+  // userId est @unique dans le schéma : findUnique est possible (un compte = un profil).
+  return prisma.profile.findUnique({ where: { userId }, include: musicianInclude });
+}

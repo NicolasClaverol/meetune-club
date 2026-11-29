@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import ProfileForm from "@/components/profile/ProfileForm";
-import { getReferenceLists } from "@/lib/musicians";
+import { getProfileByUserId, getReferenceLists } from "@/lib/musicians";
 import { requireUserId } from "@/lib/session";
 import { EMPTY_PROFILE } from "@/lib/validation";
 
@@ -13,7 +14,12 @@ export const metadata: Metadata = {
 // dans un Suspense, pendant que le titre de la page s'affiche tout de suite.
 async function OnboardingForm() {
   // Page réservée : sans compte connecté, requireUserId redirige vers /connexion.
-  await requireUserId();
+  const userId = await requireUserId();
+
+  // Profil déjà créé : on l'envoie le modifier sur /profil. Sans ça, envoyer
+  // ce formulaire vide remplacerait son profil existant (saveProfile fait un upsert).
+  if (await getProfileByUserId(userId)) redirect("/profil");
+
   const lists = await getReferenceLists();
   return <ProfileForm lists={lists} initialValues={EMPTY_PROFILE} submitLabel="Créer mon profil" />;
 }

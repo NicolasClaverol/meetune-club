@@ -58,6 +58,11 @@ export default async function AccountMenu() {
         <span className="sr-only">Connecté en tant que </span>
         {email}
       </p>
+      {/* Toujours /profil : la page renvoie vers /onboarding si le profil
+          n'existe pas encore. L'en-tête n'a donc pas besoin d'interroger la base. */}
+      <Link href="/profil" className={linkClasses}>
+        Mon profil
+      </Link>
       <form action={logout}>
         <button
           type="submit"
