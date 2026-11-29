@@ -25,11 +25,33 @@ export const GOALS = ["groupe", "jam", "projet", "cours", "studio"] as const;
 
 // Les types ci-dessous n'acceptent que des valeurs présentes dans les listes :
 // une faute de frappe ("Guitar" au lieu de "Guitare") est signalée par TypeScript.
+// Communes des musiciens fictifs, avec leur code INSEE, leur département et les
+// coordonnées de leur centre. Valeurs copiées une fois depuis geo.api.gouv.fr
+// (commune la plus peuplée de ce nom) : le seed n'appelle jamais l'API et
+// fonctionne même hors ligne.
+export const COMMUNES = {
+  Béziers: { cityCode: "34032", department: "34", latitude: 43.3481, longitude: 3.2342 },
+  Bordeaux: { cityCode: "33063", department: "33", latitude: 44.8624, longitude: -0.5848 },
+  Grenoble: { cityCode: "38185", department: "38", latitude: 45.1842, longitude: 5.7155 },
+  Lille: { cityCode: "59350", department: "59", latitude: 50.6311, longitude: 3.0468 },
+  Lyon: { cityCode: "69123", department: "69", latitude: 45.758, longitude: 4.8351 },
+  Marseille: { cityCode: "13055", department: "13", latitude: 43.2803, longitude: 5.3806 },
+  Montpellier: { cityCode: "34172", department: "34", latitude: 43.61, longitude: 3.8742 },
+  Nantes: { cityCode: "44109", department: "44", latitude: 47.2382, longitude: -1.5603 },
+  Nîmes: { cityCode: "30189", department: "30", latitude: 43.8322, longitude: 4.3429 },
+  Paris: { cityCode: "75056", department: "75", latitude: 48.8589, longitude: 2.347 },
+  Perpignan: { cityCode: "66136", department: "66", latitude: 42.699, longitude: 2.9045 },
+  Rennes: { cityCode: "35238", department: "35", latitude: 48.1159, longitude: -1.6884 },
+  Strasbourg: { cityCode: "67482", department: "67", latitude: 48.5691, longitude: 7.7621 },
+  Toulouse: { cityCode: "31555", department: "31", latitude: 43.6007, longitude: 1.4328 },
+} as const;
+
 export interface SeedMusician {
   /** Adresse fictive : le domaine .invalid ne peut recevoir aucun e-mail (RFC 2606). */
   email: string;
   name: string;
-  city: string;
+  /** Une des communes ci-dessus : une faute de frappe est signalée par TypeScript. */
+  city: keyof typeof COMMUNES;
   level: Level;
   instruments: Instrument[];
   genres: (typeof GENRES)[number][];

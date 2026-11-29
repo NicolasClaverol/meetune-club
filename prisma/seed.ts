@@ -7,7 +7,7 @@
 import "dotenv/config";
 import { prisma } from "../src/lib/db";
 import { INSTRUMENTS } from "../src/lib/reference-lists";
-import { GENRES, GOALS, MUSICIANS } from "./seed-data";
+import { COMMUNES, GENRES, GOALS, MUSICIANS } from "./seed-data";
 
 // Mot de passe des comptes fictifs : "!" n'est pas un hash bcrypt (qui fait
 // toujours 60 caractères et commence par "$2"). Aucun mot de passe tapé à la
@@ -42,6 +42,8 @@ async function main() {
     const fields = {
       name: musician.name,
       city: musician.city,
+      // Code de la commune, département et coordonnées, écrits en dur dans seed-data.ts.
+      ...COMMUNES[musician.city],
       level: musician.level,
       bio: musician.bio,
       hue: musician.hue,

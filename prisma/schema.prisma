@@ -30,7 +30,14 @@ model Profile {
   userId      String       @unique // @unique : un seul profil par compte (relation 1-1)
   user        User         @relation(fields: [userId], references: [id])
   name        String
-  city        String
+  city        String // nom de la commune, affiché (« Lyon »)
+  // Commune vérifiée auprès de geo.api.gouv.fr. Colonnes facultatives (?) :
+  // les profils créés avant la recherche par proximité n'en ont pas, et le
+  // code déjà en ligne, qui ne les connaît pas, continue de fonctionner.
+  cityCode    String? // code INSEE de la commune (« 69123 »)
+  latitude    Float? // centre de la commune, en degrés
+  longitude   Float?
+  department  String? // code du département (« 69 », « 2A », « 974 »)
   level       Level
   bio         String
   youtubeUrl  String?
