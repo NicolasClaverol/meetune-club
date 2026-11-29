@@ -1,4 +1,6 @@
 import Link from "next/link";
+import CommuneCombobox from "@/components/ui/CommuneCombobox";
+import { parseRadius, RADII_KM } from "@/lib/geo";
 import { GOAL_LABELS, LEVEL_LABELS } from "@/lib/labels";
 import { getReferenceLists } from "@/lib/musicians";
 import { first, type SearchParams } from "@/lib/search-params";
@@ -21,6 +23,8 @@ const toGoalOptions = (names: string[]) =>
 // Niveaux : la clé va dans l'URL, le libellé (« Confirmé ») à l'écran.
 // Le niveau passe en minuscules (CONFIRME devient "confirme") pour une URL plus lisible ;
 // MusicianResults fait la conversion inverse.
+// Rayons de la recherche par proximité (10, 30, 50, 100 km).
+const radiusOptions = RADII_KM.map((km) => ({ value: String(km), label: `${km} km` }));
 const levelOptions = Object.entries(LEVEL_LABELS).map(([value, label]) => ({
   value: value.toLowerCase(),
   label,
@@ -32,8 +36,9 @@ const fieldClasses =
 interface SelectFieldProps {
   name: string;
   label: string;
-  /** Texte de la première option, vide = pas de filtre (ex. « Tous les genres »). */
-  allLabel: string;
+  /** Texte de la première option, vide = pas de filtre (ex. « Tous les genres »).
+   *  null : pas de première option (le rayon a toujours une valeur). */
+  allLabel: string | null;
   options: Option[];
   defaultValue: string;
 }
@@ -50,7 +55,7 @@ function SelectField({ name, label, allLabel, options, defaultValue }: SelectFie
         defaultValue={defaultValue}
         className={fieldClasses}
       >
-        <option value="">{allLabel}</option>
+        {allLabel !== null && <option value="">{allLabel}</option>}
         {options.map((option) => (
           <option key={option.value} value={option.value}>
             {option.label}
@@ -73,6 +78,8 @@ export default async function FilterPanel({ searchParams }: FilterPanelProps) {
   const instrument = first(params.instrument) ?? "";
   const genre = first(params.genre) ?? "";
   const ville = first(params.ville) ?? "";
+  const commune = first(params.commune) ?? "";
+  const rayon = parseRadius(first(params.rayon));
   // En minuscules, comme les valeurs des options (?niveau=CONFIRME est aussi accepté).
   const niveau = first(params.niveau)?.toLowerCase() ?? "";
   const objectif = first(params.objectif) ?? "";
@@ -94,7 +101,7 @@ export default async function FilterPanel({ searchParams }: FilterPanelProps) {
         garderait les anciennes valeurs après un clic sur « Réinitialiser ».
       */}
       <form
-        key={[instrument, genre, ville, niveau, objectif].join("|")}
+        key={[instrument, genre, ville, commune, rayon, niveau, objectif].join("|")}
         method="get"
         action="/musiciens"
         className="flex flex-col gap-4 px-4 pb-4 lg:pt-4"
@@ -114,19 +121,25 @@ export default async function FilterPanel({ searchParams }: FilterPanelProps) {
           defaultValue={genre}
         />
 
-        <div className="flex flex-col gap-1">
-          <label htmlFor="filtre-ville" className="text-sm text-muted">
-            Ville
-          </label>
-          <input
-            id="filtre-ville"
-            name="ville"
-            type="text"
-            placeholder="Ex. : Lyon"
-            defaultValue={ville}
-            className={`${fieldClasses} placeholder:text-muted`}
-          />
-        </div>
+        {/* Commune avec suggestions : le nom part dans ?ville=, le code de la
+            suggestion choisie dans ?commune= (recherche par distance). Sans
+            suggestion choisie, ?ville= filtre les noms de ville comme avant. */}
+        <CommuneCombobox
+          id="filtre-ville"
+          label="Ville"
+          nameField="ville"
+          codeField="commune"
+          defaultName={ville}
+          defaultCode={commune}
+          placeholder="Ex. : Lyon"
+        />
+        <SelectField
+          name="rayon"
+          label="Rayon autour de la ville"
+          allLabel={null}
+          options={radiusOptions}
+          defaultValue={String(rayon)}
+        />
 
         <SelectField
           name="niveau"

@@ -4,7 +4,8 @@
 // (Les suggestions pendant la saisie sont demandées directement par le
 // navigateur : voir CommuneCombobox.)
 
-export const GEO_API_URL = "https://geo.api.gouv.fr";
+import { cacheLife } from "next/cache";
+import { GEO_API_URL } from "@/lib/geo-api";
 
 // Au-delà de 4 secondes sans réponse, on abandonne et on prévient le visiteur,
 // plutôt que de le laisser attendre indéfiniment.
@@ -96,4 +97,17 @@ export async function findCommuneByName(name: string): Promise<Commune | null> {
     .filter((commune) => normalize(commune.nom) === target)
     .sort((a, b) => (b.population ?? 0) - (a.population ?? 0));
   return exact.length > 0 ? toCommune(exact[0]) : null;
+}
+
+/**
+ * Comme getCommuneByCode, mais le résultat est mis en cache : une recherche
+ * par proximité n'interroge l'API qu'une fois par commune, puis réutilise la
+ * réponse. Une commune ne bouge pas : « weeks » la garde jusqu'à 30 jours.
+ * Une erreur (API injoignable) n'est pas mise en cache : la recherche
+ * suivante réessaie.
+ */
+export async function getCommuneForSearch(code: string): Promise<Commune | null> {
+  "use cache";
+  cacheLife("weeks");
+  return getCommuneByCode(code);
 }

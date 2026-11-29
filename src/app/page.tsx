@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import MusicianCard from "@/components/musicians/MusicianCard";
+import CommuneCombobox from "@/components/ui/CommuneCombobox";
 import { CardGridSkeleton } from "@/components/ui/Skeleton";
+import { DEFAULT_RADIUS_KM } from "@/lib/geo";
 import { getMusicianPreview } from "@/lib/musicians";
 import { getSessionUser } from "@/lib/session";
 
@@ -93,23 +95,25 @@ export default function Home() {
 
         {/*
           Recherche par ville : formulaire GET, comme le panneau de filtres. Au clic
-          sur « Chercher », le navigateur construit lui-même l'adresse
-          /musiciens?ville=Lyon à partir du name du champ. Pas de JavaScript ni de
-          code serveur : c'est la page /musiciens qui fait la recherche.
+          sur « Chercher », le navigateur construit lui-même l'adresse à partir du
+          name des champs : /musiciens?ville=Lyon&commune=69123&rayon=30. C'est la
+          page /musiciens qui fait la recherche (par distance si une suggestion a
+          été choisie, sinon par nom de ville).
         */}
         <form method="get" action="/musiciens" className="mt-8 max-w-xl">
-          <label htmlFor="accueil-ville" className="text-sm text-muted">
-            Votre ville
-          </label>
-          <div className="mt-1 flex flex-col gap-3 sm:flex-row">
-            <input
-              id="accueil-ville"
-              name="ville"
-              type="text"
-              placeholder="Ex. : Lyon"
-              autoComplete="address-level2"
-              className="min-h-11 w-full rounded-lg border border-field bg-background px-3 text-foreground placeholder:text-muted"
-            />
+          {/* sm:items-end : sur une ligne, le bouton s'aligne sur le champ, pas sur son libellé. */}
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+            <div className="flex-1">
+              <CommuneCombobox
+                id="accueil-ville"
+                label="Votre ville"
+                nameField="ville"
+                codeField="commune"
+                placeholder="Ex. : Lyon"
+              />
+            </div>
+            {/* Rayon par défaut depuis l'accueil ; il se change ensuite dans les filtres. */}
+            <input type="hidden" name="rayon" value={DEFAULT_RADIUS_KM} />
             {/* Style secondaire : l'appel à l'action principal (ambre) reste
                 « Créer mon profil », juste en dessous. */}
             <button type="submit" className={`${secondaryButton} shrink-0`}>

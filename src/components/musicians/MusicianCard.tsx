@@ -2,6 +2,7 @@ import Link from "next/link";
 import Avatar from "@/components/ui/Avatar";
 import Badge from "@/components/ui/Badge";
 import InstrumentLabel from "@/components/ui/InstrumentLabel";
+import { formatDistance } from "@/lib/geo";
 import { cityLabel, LEVEL_LABELS } from "@/lib/labels";
 import type { Musician } from "@/lib/musicians";
 
@@ -10,9 +11,15 @@ interface MusicianCardProps {
   /** Niveau du titre (nom du musicien) : h2 sous le h1 de /musiciens, h3 sous un
    *  h2 de section sur l'accueil. Les titres doivent se suivre sans saut. */
   headingLevel?: "h2" | "h3";
+  /** Distance en km, seulement pendant une recherche par proximité. */
+  distanceKm?: number;
 }
 
-export default function MusicianCard({ musician, headingLevel = "h2" }: MusicianCardProps) {
+export default function MusicianCard({
+  musician,
+  headingLevel = "h2",
+  distanceKm,
+}: MusicianCardProps) {
   // Une variable avec une majuscule peut servir de balise JSX : <Heading> donne <h2> ou <h3>.
   const Heading = headingLevel;
 
@@ -24,7 +31,13 @@ export default function MusicianCard({ musician, headingLevel = "h2" }: Musician
         <Avatar name={musician.name} hue={musician.hue} />
         <div>
           <Heading className="text-lg font-bold">{musician.name}</Heading>
-          <p className="text-sm text-muted">{cityLabel(musician.city, musician.department)}</p>
+          <p className="text-sm text-muted">
+            {cityLabel(musician.city, musician.department)}
+            {/* « · à 12 km » : affiché seulement si une distance est connue. */}
+            {distanceKm !== undefined && (
+              <span className="text-foreground"> · {formatDistance(distanceKm)}</span>
+            )}
+          </p>
         </div>
       </div>
 

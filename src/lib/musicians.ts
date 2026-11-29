@@ -4,6 +4,7 @@ import { cache } from "react";
 import type { Prisma } from "@/generated/prisma/client";
 import type { Level } from "@/generated/prisma/enums";
 import { prisma } from "@/lib/db";
+import { boundingBox, distanceKm, type Point } from "@/lib/geo";
 
 // Les identifiants des listes de référence suivent l'ordre d'insertion du seed,
 // choisi à la main (Guitare, Basse, Batterie…). Trier par id garde cet ordre,
@@ -28,13 +29,22 @@ export type Musician = Prisma.ProfileGetPayload<{ include: typeof musicianInclud
 export interface MusicianFilters {
   instrument?: string;
   genre?: string;
+  /** Texte contenu dans le nom de la ville (recherche sans commune choisie). */
   city?: string;
   level?: Level;
   goal?: string;
+  /** Recherche par proximité : musiciens à moins de radiusKm du centre. */
+  near?: { center: Point; radiusKm: number };
 }
 
-/** Musiciens correspondant à TOUS les critères donnés, triés par nom. */
-export async function getMusicians(filters: MusicianFilters): Promise<Musician[]> {
+/** Musicien, avec sa distance quand une recherche par proximité est active. */
+export type MusicianResult = Musician & { distanceKm?: number };
+
+/**
+ * Musiciens correspondant à TOUS les critères donnés : triés par distance si
+ * une recherche par proximité est active, sinon par nom.
+ */
+export async function getMusicians(filters: MusicianFilters): Promise<MusicianResult[]> {
   // On construit le filtre (« where ») critère par critère, et on n'ajoute un
   // critère que s'il est renseigné. Attention au piège : écrire
   // { some: { name: undefined } } ne voudrait pas dire « pas de filtre » mais
@@ -52,16 +62,42 @@ export async function getMusicians(filters: MusicianFilters): Promise<Musician[]
   // Le niveau est une colonne simple : comparaison directe.
   if (filters.level) where.level = filters.level;
 
-  // Ville : « contains » cherche le texte n'importe où dans le nom ("lyo"
-  // trouve "Lyon") et mode "insensitive" ignore les majuscules.
-  // Limite connue : les accents comptent ("beziers" ne trouve pas "Béziers").
-  if (filters.city) where.city = { contains: filters.city, mode: "insensitive" };
+  if (filters.near) {
+    // Proximité, étape 1 (dans la base) : seulement les profils dont les
+    // coordonnées sont dans le RECTANGLE qui entoure le cercle de recherche.
+    // C'est une comparaison simple (entre min et max), que PostgreSQL fait
+    // vite. Les profils sans coordonnées (créés avant la recherche par
+    // proximité, latitude NULL) ne remplissent pas ces conditions : ils sont
+    // exclus, car on ne peut pas calculer leur distance.
+    const box = boundingBox(filters.near.center, filters.near.radiusKm);
+    where.latitude = { gte: box.minLatitude, lte: box.maxLatitude };
+    where.longitude = { gte: box.minLongitude, lte: box.maxLongitude };
+  } else if (filters.city) {
+    // Ville : « contains » cherche le texte n'importe où dans le nom ("lyo"
+    // trouve "Lyon") et mode "insensitive" ignore les majuscules.
+    // Limite connue : les accents comptent ("beziers" ne trouve pas "Béziers").
+    where.city = { contains: filters.city, mode: "insensitive" };
+  }
 
-  return prisma.profile.findMany({
+  const musicians = await prisma.profile.findMany({
     where,
     include: musicianInclude,
     orderBy: { name: "asc" },
   });
+  if (!filters.near) return musicians;
+
+  // Proximité, étape 2 (dans le code) : la vraie distance de chaque profil
+  // (formule de Haversine). On retire ceux qui sont dans les coins du
+  // rectangle, donc hors du cercle, puis on trie du plus proche au plus loin.
+  const { center, radiusKm } = filters.near;
+  return musicians
+    .flatMap((musician) => {
+      // Toujours renseignées ici (filtre de l'étape 1) ; ce test le prouve à TypeScript.
+      if (musician.latitude === null || musician.longitude === null) return [];
+      const km = distanceKm(center, { latitude: musician.latitude, longitude: musician.longitude });
+      return km <= radiusKm ? [{ ...musician, distanceKm: km }] : [];
+    })
+    .sort((a, b) => a.distanceKm - b.distanceKm);
 }
 
 /** Listes de référence (instruments, genres, objectifs) : filtres et formulaire de profil. */

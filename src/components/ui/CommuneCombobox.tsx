@@ -13,7 +13,7 @@
 // la commune par son nom.
 
 import { useId, useRef, useState } from "react";
-import { GEO_API_URL } from "@/lib/communes";
+import { GEO_API_URL } from "@/lib/geo-api";
 
 const MIN_LETTERS = 2; // en dessous, trop de résultats pour être utiles
 const DEBOUNCE_MS = 300; // attente après la dernière frappe avant d'interroger l'API
