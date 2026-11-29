@@ -8,12 +8,12 @@ Document technique du projet (nom provisoire : Meetune Club). Il décrit les pag
 |---|---|---|
 | `/` | Page d'accueil : accroche, recherche rapide, profils à la une | Public |
 | `/musiciens` | Exploration : cartes de musiciens + filtres (instrument, genre, ville, niveau, objectif) | Public |
-| `/musiciens/[id]` | Profil détaillé + bouton « Contacter » | Public (contact : connecté) |
+| `/musiciens/[id]` | Profil détaillé + bloc « Contact » (voir section 8) | Public (contact : connecté, avec profil) |
 | `/inscription` | Création de compte | Non connecté (sinon redirection vers `/profil`) |
 | `/connexion` | Connexion | Non connecté (sinon redirection vers `/profil`) |
 | `/onboarding` | Création du profil, sur une seule page (voir section 6) | Connecté, sans profil (sinon redirection vers `/profil`) |
 | `/profil` | Modification de son propre profil | Connecté, avec profil (sinon redirection vers `/onboarding`) |
-| `/messages` | Demandes de contact reçues et envoyées | Connecté |
+| `/messages` | Demandes de contact reçues (Accepter / Refuser) et envoyées (statut) | Connecté, avec profil (sinon redirection vers `/onboarding`) |
 
 **Adresses des profils** : `[id]` est l'identifiant du profil en base (`Profile.id`), un cuid généré par Prisma (ex. `/musiciens/cmwe3dbih00016rtc2amzanr7`). Il est unique et ne se devine pas, mais il n'est pas lisible. Un identifiant inconnu affiche la page « introuvable ». Comme la page est envoyée en streaming (voir `loading.tsx`), le code HTTP reste 200 ; Next ajoute une balise `noindex` pour que les moteurs de recherche ne l'indexent pas.
 
@@ -98,13 +98,14 @@ src/
 │   │   └── actions.ts            # Server Action : appelle signIn d'Auth.js
 │   ├── onboarding/page.tsx       # création du profil
 │   ├── profil/page.tsx           # modification du profil
-│   ├── api/auth/[...nextauth]/route.ts   # route API d'Auth.js (session, déconnexion…)
-│   └── messages/                 # à venir
+│   ├── messages/page.tsx         # demandes de contact reçues et envoyées
+│   └── api/auth/[...nextauth]/route.ts   # route API d'Auth.js (session, déconnexion…)
 ├── auth.ts                       # configuration d'Auth.js (Credentials, session JWT)
 ├── proxy.ts                      # protection des pages, avant leur affichage (voir section 7)
 ├── components/
 │   ├── auth/                     # SignupForm, LoginForm
-│   ├── layout/                   # Header, AccountMenu (état connecté), Footer
+│   ├── contact/                  # ContactSection, ContactForm (profil), RequestList, RequestActions (/messages)
+│   ├── layout/                   # Header, AccountMenu (liens et bouton selon l'état connecté), Footer
 │   ├── musicians/                # MusicianCard, MusicianResults, FilterPanel
 │   ├── profile/                  # ProfileForm (création et modification)
 │   └── ui/                       # Avatar, Badge, FormField
@@ -112,10 +113,12 @@ src/
 └── lib/
     ├── db.ts                     # client Prisma partagé
     ├── musicians.ts              # lecture des musiciens et traduction des filtres en requête Prisma
-    ├── labels.ts                 # libellés affichés (niveaux, objectifs)
-    ├── validation.ts             # validation des formulaires (inscription, profil)
+    ├── contacts.ts               # lecture des demandes de contact (statut d'une paire, listes de /messages)
+    ├── labels.ts                 # libellés affichés (niveaux, objectifs, statuts de demande)
+    ├── validation.ts             # validation des formulaires (inscription, profil, message de contact)
     ├── profile-actions.ts        # Server Action saveProfile (création et modification)
-    ├── session.ts                # requireUserId() : compte connecté ou redirection
+    ├── contact-actions.ts        # Server Actions sendContactRequest et respondToRequest
+    ├── session.ts                # getSessionUser() (avec cache), getUserId(), requireUserId()
     └── search-params.ts          # lecture des paramètres d'URL
 prisma/
 ├── schema.prisma                 # modèle de données
@@ -167,11 +170,25 @@ Les pages ne parlent jamais directement à Prisma : elles passent par `lib/music
 
 | Choix | Pourquoi |
 |---|---|
-| **`proxy.ts` : première barrière** | S'exécute avant les pages, sur le serveur (Node.js). Lit la session dans le cookie JWT, sans requête en base. Redirige un visiteur non connecté de `/profil` et `/onboarding` vers `/connexion`, et un visiteur connecté de `/connexion` et `/inscription` vers `/profil`. La redirection a lieu avant l'affichage : vrai code HTTP 307, aucun contenu affiché par erreur. Le matcher exclut `_next/static`, `_next/image`, `api/auth` et les fichiers statiques. |
+| **`proxy.ts` : première barrière** | S'exécute avant les pages, sur le serveur (Node.js). Lit la session dans le cookie JWT, sans requête en base. Redirige un visiteur non connecté de `/profil`, `/onboarding` et `/messages` vers `/connexion`, et un visiteur connecté de `/connexion` et `/inscription` vers `/profil`. La redirection a lieu avant l'affichage : vrai code HTTP 307, aucun contenu affiché par erreur. Le matcher exclut `_next/static`, `_next/image`, `api/auth` et les fichiers statiques. |
 | **`requireUserId()` dans chaque page protégée et chaque Server Action : deuxième barrière** | Une erreur dans le matcher suffirait à ouvrir une page ; et une Server Action est une adresse qu'on peut appeler directement, sans passer par la page. La vérification est donc refaite là où les données sont lues et modifiées. |
-| **L'identifiant vient toujours de la session, jamais du formulaire** | `saveProfile` utilise l'identifiant de la session (cookie chiffré et signé avec `AUTH_SECRET`). Si l'identifiant venait d'un champ du formulaire, n'importe qui pourrait modifier le profil d'un autre en changeant ce champ. |
+| **L'identifiant vient toujours de la session, jamais du formulaire** | `saveProfile`, `sendContactRequest` et `respondToRequest` utilisent l'identifiant de la session (cookie chiffré et signé avec `AUTH_SECRET`). Si l'identifiant venait d'un champ du formulaire, n'importe qui pourrait modifier le profil d'un autre en changeant ce champ. |
 
-## 8. Direction visuelle
+## 8. Prise de contact
+
+| Choix | Pourquoi |
+|---|---|
+| **Aucune migration** | La table `ContactRequest` existait déjà dans le schéma : expéditeur (`fromId`) et destinataire (`toId`) reliés à `User`, message, statut (`PENDING`, `ACCEPTED`, `DECLINED`) et contrainte `@@unique([fromId, toId])`. |
+| **Le formulaire n'envoie que le `profileId`** | L'identifiant du profil visé est public (il est dans l'adresse de la page). Le compte destinataire est retrouvé en base par le serveur : l'identifiant de compte du propriétaire n'est jamais envoyé au navigateur. |
+| **L'expéditeur vient de la session** | `sendContactRequest` lit l'expéditeur avec `requireUserId()`, jamais dans le formulaire : impossible d'envoyer une demande au nom de quelqu'un d'autre. |
+| **Bloc « Contact » à 6 cas** (`ContactSection`) | Une seule situation affichée, testée dans cet ordre : 1. non connecté → lien vers `/connexion` ; 2. son propre profil → « C'est votre profil » ; 3. connecté sans profil → lien vers `/onboarding` ; 4. demande déjà envoyée → son statut ; 5. l'autre musicien a déjà écrit → lien vers `/messages` ; 6. sinon → formulaire (dans un `<details>`, sans JavaScript). Le bloc dépend du visiteur : il est dans un `Suspense`, le reste du profil s'affiche tout de suite. |
+| **Vérifications côté serveur** dans `sendContactRequest` | Toutes les règles du bloc sont refaites dans l'action, car un formulaire trafiqué passerait outre l'affichage : compte connecté, profil existant (sinon redirection vers `/onboarding`), profil visé existant, pas de demande à soi-même, pas de demande si l'autre a déjà écrit, message de 10 à 500 caractères. Le doublon est refusé par la base (`@@unique`, erreur Prisma `P2002`), même en cas de double clic. |
+| **`/messages` filtrée par `toId` / `fromId`** | Les demandes reçues sont lues avec `where: { toId: userId }`, les envoyées avec `where: { fromId: userId }` : la requête ne peut renvoyer que les demandes du compte connecté. Seul le profil public de l'autre musicien est lu (nom, couleur d'avatar, lien). |
+| **`respondToRequest` avec `updateMany`** | Le filtre contient l'identifiant de la demande, `toId` = le compte de la session et `status: "PENDING"`. Vérification et écriture se font en une seule requête : seul le destinataire peut répondre, une seule fois. Si aucune ligne n'est modifiée : « Cette demande n'existe pas ou a déjà reçu une réponse ». La décision est vérifiée (`ACCEPTED` ou `DECLINED` seulement). `refresh()` réaffiche la page avec les données à jour. |
+| **E-mails seulement sur `/messages`, seulement après acceptation** | Aucune adresse n'apparaît sur une page publique. Une fois la demande acceptée, chacun voit l'e-mail de l'autre (lien `mailto:`) : l'expéditeur a été prévenu en écrivant, le destinataire a accepté. Une requête à part ne lit l'e-mail que pour les demandes `ACCEPTED` : pour une demande en attente ou refusée, l'adresse n'est même pas lue en base. |
+| **`getSessionUser()` avec `cache()`** | Les deux parties de l'en-tête et la page lisent la session : `cache()` (de React) fait qu'elle n'est déchiffrée qu'une fois par visite. |
+
+## 9. Direction visuelle
 
 - **Thème** : sombre, inspiré des plateformes musicales
 - **Fond** : `#0B0B12` (presque noir, légère teinte violette) ; cartes `#15151F`
@@ -181,7 +198,7 @@ Les pages ne parlent jamais directement à Prisma : elles passent par `lib/music
 - **Carte musicien** : avatar rond coloré, nom, ville, badges d'instruments, badges de genres, niveau, bouton « Voir le profil »
 - **Accessibilité** : contraste suffisant, focus visibles, boutons de taille tactile sur mobile
 
-## 9. Ordre de développement
+## 10. Ordre de développement
 
 1. Initialiser le projet, le dépôt Git et le README
 2. Composants d'interface avec `mock-data.ts` (accueil, cartes, filtres)
@@ -192,10 +209,11 @@ Les pages ne parlent jamais directement à Prisma : elles passent par `lib/music
    - fait : inscription (validation, hachage bcryptjs), connexion avec Auth.js, connexion automatique après l'inscription, état connecté et déconnexion dans l'en-tête
    - fait : création et modification du profil (`/onboarding`, `/profil`), protection des pages (`proxy.ts` et `requireUserId()`)
 5. Contact entre musiciens
+   - fait : envoi d'une demande depuis le profil public, page `/messages` (reçues et envoyées), acceptation et refus, e-mails révélés après acceptation, en-tête réorganisé sur mobile
 6. Finitions : gestion d'erreurs, états vides, responsive, README final, section « Mon activité »
 7. Vidéo de démonstration
 
-## 10. Améliorations futures
+## 11. Améliorations futures
 
 - Carte interactive des musiciens autour de soi
 - Extrait audio sur le profil
@@ -208,3 +226,5 @@ Les pages ne parlent jamais directement à Prisma : elles passent par `lib/music
 - Recherche libre par mot-clé (nom, présentation)
 - Filtre par ville insensible aux accents (extension PostgreSQL `unaccent`)
 - Adresses de profil lisibles (`/musiciens/lea-fontaine`), avec un champ `slug` unique
+- Mot de passe oublié (lien de réinitialisation par e-mail)
+- Suppression de son compte

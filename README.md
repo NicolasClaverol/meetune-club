@@ -25,7 +25,8 @@ Une plateforme moderne avec des profils musiciens riches, une recherche par filt
 - Inscription par e-mail et mot de passe, avec messages d'erreur sous chaque champ
 - Connexion et déconnexion, connexion automatique après l'inscription
 - Créer et modifier son profil (nom, ville, niveau, présentation, instruments, genres, objectifs, lien YouTube facultatif)
-- Pages protégées : la création et la modification du profil sont réservées aux musiciens connectés
+- Prise de contact entre musiciens : demande avec un court message depuis un profil, réponse (accepter ou refuser) sur la page Messages, adresses e-mail échangées seulement après acceptation
+- Pages protégées : le profil et les messages sont réservés aux musiciens connectés
 - Interface responsive (mobile, tablette et ordinateur)
 
 ## Stack technique
@@ -60,6 +61,10 @@ _À compléter._
 
 - Filtre par ville : les majuscules sont ignorées, mais pas les accents (« beziers » ne trouve pas « Béziers »).
 - Session JWT non révocable : une session ouverte reste valable jusqu'à son expiration (30 jours) ; on ne peut pas la fermer à distance, par exemple après un vol de mot de passe.
+- Pas de limite du nombre de demandes de contact envoyées : un compte pourrait écrire à tous les musiciens (risque de spam).
+- Pas de notification : il faut ouvrir la page Messages pour voir ses nouvelles demandes et les réponses.
+- Une demande refusée ne peut pas être renvoyée (une seule demande par paire de musiciens).
+- Après la connexion, on arrive sur la liste des musiciens, et non sur le profil qu'on voulait contacter.
 
 ## Améliorations futures
 
@@ -70,6 +75,8 @@ _À compléter._
 - Recherche libre par mot-clé dans le nom et la présentation des musiciens
 - Recherche de ville insensible aux accents (extension PostgreSQL `unaccent`)
 - Migration de l'authentification vers Better Auth : Auth.js v5 est encore en bêta et ne reçoit plus que des correctifs de sécurité
+- Mot de passe oublié (lien de réinitialisation par e-mail)
+- Suppression de son compte
 - Vrai code HTTP 404 pour un profil introuvable : aujourd'hui la page « introuvable » s'affiche bien, mais avec un code 200, car la page est envoyée en streaming
 
 ## Mon activité
