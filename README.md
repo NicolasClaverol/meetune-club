@@ -73,11 +73,28 @@ Le site est ensuite accessible sur http://localhost:3000.
 
 ## Architecture et choix techniques
 
-_À compléter au fil du développement : pourquoi chaque technologie, organisation des dossiers, gestion des données._
+- **Next.js (App Router) et TypeScript** : pages rendues côté serveur, qui lisent la base à chaque visite ; les parties qui dépendent du visiteur ou de la base s'affichent dans des `Suspense`, avec un squelette pendant le chargement.
+- **Server Actions avec `useActionState`** : chaque formulaire (inscription, connexion, profil, contact) appelle une fonction serveur sans route API à écrire ; les erreurs reviennent sous les champs, et les formulaires fonctionnent aussi sans JavaScript.
+- **Prisma et PostgreSQL (Neon)** : schéma lisible, types générés, et contraintes en base (e-mail unique, un profil par compte, une demande par paire de musiciens) qui protègent même en cas d'envois simultanés.
+- **Auth.js (NextAuth v5) avec session JWT** : connexion par e-mail et mot de passe haché avec bcryptjs ; la session est un cookie chiffré, sans table ni requête en base. Version bêta épinglée, choix expliqué dans la documentation.
+- **Protection en deux couches** : `proxy.ts` redirige les visiteurs non connectés avant l'affichage des pages réservées ; `requireUserId()` revérifie la session dans chaque page réservée et chaque Server Action, et l'identifiant vient toujours de la session, jamais du formulaire.
+- **API geo.api.gouv.fr pour la proximité** : les suggestions de communes sont demandées par le navigateur, et le serveur revérifie la commune choisie auprès de l'API. La recherche lit en base les profils d'un rectangle de coordonnées, puis calcule la distance exacte (formule de Haversine) et trie dans le code.
+- **Accessibilité** : lien d'évitement, focus visible, contrastes mesurés, titres hiérarchisés et champ de commune conforme au modèle « combobox » de WAI-ARIA.
+
+Détail de chaque choix : [docs/ARCHITECTURE.md, section 5 « Choix techniques et justifications »](docs/ARCHITECTURE.md#5-choix-techniques-et-justifications), complétée par les sections 6 à 10.
 
 ## Modèle de données
 
-_À compléter._
+Base PostgreSQL décrite dans `prisma/schema.prisma` :
+
+- **User** : le compte de connexion (e-mail unique, mot de passe haché avec bcrypt, date de création).
+- **Profile** : le profil public du musicien (nom, commune, niveau, présentation, lien YouTube facultatif, teinte de l'avatar). Relation un-à-un avec `User` : `userId` est unique, donc un compte a au plus un profil.
+- **Instrument**, **Genre** et **Goal** : listes de référence, reliées à `Profile` par des relations plusieurs-à-plusieurs (un musicien joue de plusieurs instruments, un instrument a plusieurs musiciens).
+- **ContactRequest** : une demande de contact d'un compte (`fromId`) vers un autre (`toId`), avec un message et un statut (`PENDING`, `ACCEPTED` ou `DECLINED`). La contrainte `@@unique([fromId, toId])` interdit une deuxième demande à la même personne.
+- **Localisation du profil** : `city` (nom affiché) et quatre champs facultatifs, vérifiés auprès de geo.api.gouv.fr : `cityCode` (code INSEE), `latitude` et `longitude` (centre de la commune), `department` (code du département). Ils sont facultatifs car les profils créés avant la recherche par proximité n'en ont pas.
+- **Énumérations** : `Level` (`DEBUTANT`, `INTERMEDIAIRE`, `CONFIRME`, `PRO`) et `RequestStatus`.
+
+Détail et schéma complet : [docs/ARCHITECTURE.md, section 3 « Modèle de données (Prisma) »](docs/ARCHITECTURE.md#3-modèle-de-données-prisma).
 
 ## Limites connues
 
