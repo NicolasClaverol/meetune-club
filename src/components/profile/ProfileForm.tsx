@@ -5,6 +5,7 @@
 
 import { useActionState } from "react";
 import FormField from "@/components/ui/FormField";
+import InstrumentLabel from "@/components/ui/InstrumentLabel";
 import { GOAL_LABELS, LEVEL_LABELS } from "@/lib/labels";
 import { saveProfile, type ProfileFormState } from "@/lib/profile-actions";
 import type { ReferenceLists } from "@/lib/musicians";
@@ -18,7 +19,8 @@ import {
 
 interface Choice {
   value: string;
-  label: string;
+  /** Texte de l'étiquette : du texte simple, ou un élément (ex. emoji + nom). */
+  label: React.ReactNode;
 }
 
 interface ChoiceGroupProps {
@@ -68,7 +70,7 @@ function ChoiceGroup({ name, legend, type, choices, checked, error }: ChoiceGrou
   );
 }
 
-// Instruments et genres : valeur = libellé. Objectifs : libellé lu dans labels.ts.
+// Genres : valeur = libellé. Objectifs : libellé lu dans labels.ts.
 const sameLabel = (names: string[]) => names.map((name) => ({ value: name, label: name }));
 const levelChoices = Object.entries(LEVEL_LABELS).map(([value, label]) => ({ value, label }));
 
@@ -123,7 +125,11 @@ export default function ProfileForm({ lists, initialValues, submitLabel }: Profi
         name="instruments"
         legend="Instruments"
         type="checkbox"
-        choices={sameLabel(lists.instruments)}
+        // Instruments : emoji décoratif + nom (voir InstrumentLabel).
+        choices={lists.instruments.map((name) => ({
+          value: name,
+          label: <InstrumentLabel name={name} />,
+        }))}
         checked={values.instruments}
         error={errors.instruments}
       />

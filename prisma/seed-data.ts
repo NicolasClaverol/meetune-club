@@ -2,22 +2,10 @@
 // Tous les musiciens sont fictifs. C'est la seule source des données de
 // démonstration : le site les lit ensuite dans la base, jamais dans ce fichier.
 import { Level } from "../src/generated/prisma/enums";
+import type { Instrument } from "../src/lib/reference-lists";
 
-// Listes de référence (tables Instrument, Genre et Goal).
-export const INSTRUMENTS = [
-  "Guitare",
-  "Basse",
-  "Batterie",
-  "Chant",
-  "Piano / Clavier",
-  "Violon",
-  "Saxophone",
-  "Trompette",
-  "Flûte",
-  "Percussions",
-  "DJ / Machines",
-] as const;
-
+// Listes de référence des tables Genre et Goal. Celle des instruments est dans
+// src/lib/reference-lists.ts, car le site s'en sert aussi (emojis).
 export const GENRES = [
   "Rock",
   "Metal",
@@ -43,7 +31,7 @@ export interface SeedMusician {
   name: string;
   city: string;
   level: Level;
-  instruments: (typeof INSTRUMENTS)[number][];
+  instruments: Instrument[];
   genres: (typeof GENRES)[number][];
   goals: (typeof GOALS)[number][];
   bio: string;

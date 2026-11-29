@@ -6,7 +6,8 @@
 // Charge le .env AVANT d'importer db.ts, qui lit DATABASE_URL dès son chargement.
 import "dotenv/config";
 import { prisma } from "../src/lib/db";
-import { GENRES, GOALS, INSTRUMENTS, MUSICIANS } from "./seed-data";
+import { INSTRUMENTS } from "../src/lib/reference-lists";
+import { GENRES, GOALS, MUSICIANS } from "./seed-data";
 
 // Mot de passe des comptes fictifs : "!" n'est pas un hash bcrypt (qui fait
 // toujours 60 caractères et commence par "$2"). Aucun mot de passe tapé à la

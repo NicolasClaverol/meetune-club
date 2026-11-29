@@ -112,13 +112,14 @@ src/
 │   ├── layout/                   # Header, AccountMenu (liens et bouton selon l'état connecté), Footer
 │   ├── musicians/                # MusicianCard, MusicianResults, FilterPanel
 │   ├── profile/                  # ProfileForm (création et modification)
-│   └── ui/                       # Avatar, Badge, FormField, ErrorState, Skeleton
+│   └── ui/                       # Avatar, Badge, FormField, ErrorState, Skeleton, InstrumentLabel
 ├── generated/prisma/             # client Prisma généré (ignoré par Git)
 └── lib/
     ├── db.ts                     # client Prisma partagé
     ├── musicians.ts              # lecture des musiciens et traduction des filtres en requête Prisma
     ├── contacts.ts               # lecture des demandes de contact (statut d'une paire, listes de /messages)
-    ├── labels.ts                 # libellés affichés (niveaux, objectifs, statuts de demande)
+    ├── labels.ts                 # libellés affichés (niveaux, objectifs, statuts de demande, emojis des instruments)
+    ├── reference-lists.ts        # liste des instruments (partagée par le seed et le site)
     ├── validation.ts             # validation des formulaires (inscription, profil, message de contact)
     ├── profile-actions.ts        # Server Action saveProfile (création et modification)
     ├── contact-actions.ts        # Server Actions sendContactRequest et respondToRequest
@@ -208,6 +209,8 @@ Les pages ne parlent jamais directement à Prisma : elles passent par `lib/music
 | **Contrastes mesurés** | Calculés avec la formule WCAG pour chaque couleur du thème : textes de 5,8:1 à 17,9:1 (minimum 4,5:1), contour de focus violet 4,3:1 à 4,6:1 (minimum 3:1). |
 | **Bordures de champs** (`--color-field`, classe `border-field`) | Les bordures `white/10` (1,3:1) ne permettaient pas de repérer les champs. Blanc à 40 % : 3,8:1, au-dessus des 3:1 exigés pour un élément d'interface (critère 1.4.11). Une seule variable dans le thème, utilisée par tous les champs. Les boutons secondaires passent à une bordure violette pleine (4,6:1). |
 | **Titres dans l'ordre** | Un seul `h1` par page, sans saut de niveau. `MusicianCard` accepte un `headingLevel` (`h2` sur `/musiciens`, `h3` sous un titre de section sur l'accueil). Vérifié par un script sur les pages publiques, à 320, 375, 768 et 1280 px. |
+
+| **Icônes des instruments** (emojis) | `INSTRUMENT_EMOJIS: Record<Instrument, string>` dans `labels.ts` : TypeScript exige un emoji pour chaque instrument de la liste de référence ; un instrument de la base absent de la table reçoit 🎵. La liste `INSTRUMENTS` est dans `src/lib/reference-lists.ts`, un fichier sans dépendance : l'importer depuis `prisma/seed-data.ts` aurait envoyé au navigateur tout le fichier de seed (profils fictifs et e-mails), car le formulaire de profil est un composant client. Seulement des emojis anciens, visibles sous Windows 10 (🎶 pour la flûte, 🥁 pour les percussions, 🎸 pour la basse). L'emoji est décoratif (`aria-hidden`, composant `InstrumentLabel`) : le nom reste écrit à côté. Affiché sur les cartes, le profil et le formulaire de profil ; pas dans le panneau de filtres, dont les `<option>` natives n'acceptent que du texte : un lecteur d'écran y lirait l'emoji en plus du nom. |
 
 ## 10. Direction visuelle
 

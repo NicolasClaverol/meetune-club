@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Avatar from "@/components/ui/Avatar";
 import Badge from "@/components/ui/Badge";
+import InstrumentLabel from "@/components/ui/InstrumentLabel";
 import { LEVEL_LABELS } from "@/lib/labels";
 import type { Musician } from "@/lib/musicians";
 
@@ -31,7 +32,9 @@ export default function MusicianCard({ musician, headingLevel = "h2" }: Musician
         {/* Chaque instrument est un objet { name } venu de la base (voir musicianInclude). */}
         {musician.instruments.map(({ name }) => (
           <li key={name}>
-            <Badge variant="primary">{name}</Badge>
+            <Badge variant="primary">
+              <InstrumentLabel name={name} />
+            </Badge>
           </li>
         ))}
       </ul>

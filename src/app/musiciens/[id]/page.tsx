@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import ContactSection from "@/components/contact/ContactSection";
 import Avatar from "@/components/ui/Avatar";
 import Badge from "@/components/ui/Badge";
+import InstrumentLabel from "@/components/ui/InstrumentLabel";
 import { GOAL_LABELS, LEVEL_LABELS } from "@/lib/labels";
 import { getMusicianById } from "@/lib/musicians";
 
@@ -67,7 +68,9 @@ export default async function MusicianProfilePage({ params }: PageProps<"/musici
           <ul className="mt-3 flex flex-wrap gap-2">
             {musician.instruments.map(({ name }) => (
               <li key={name}>
-                <Badge variant="primary">{name}</Badge>
+                <Badge variant="primary">
+                  <InstrumentLabel name={name} />
+                </Badge>
               </li>
             ))}
           </ul>
