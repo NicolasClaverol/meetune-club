@@ -1,10 +1,10 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import AccountMenu from "@/components/layout/AccountMenu";
 
-// Liens de navigation. « S'inscrire » est mis à part (bouton ambre, plus bas).
-const navLinks = [
-  { href: "/musiciens", label: "Explorer" },
-  { href: "/connexion", label: "Connexion" },
-];
+// Liens identiques pour tous les visiteurs. Les liens qui dépendent de la
+// connexion (Connexion, S'inscrire, Déconnexion) sont dans AccountMenu.
+const navLinks = [{ href: "/musiciens", label: "Explorer" }];
 
 export default function Header() {
   return (
@@ -29,12 +29,12 @@ export default function Header() {
               </li>
             ))}
             <li className="ml-auto sm:ml-2">
-              <Link
-                href="/inscription"
-                className="flex min-h-11 items-center rounded-lg bg-accent px-4 font-semibold text-background transition-colors hover:bg-amber-400"
-              >
-                S&apos;inscrire
-              </Link>
+              {/* Pendant qu'on lit la session, un bloc vide de même hauteur (44 px)
+                  tient la place du menu : l'en-tête ne change pas de taille et la
+                  page ne « saute » pas quand le menu apparaît. */}
+              <Suspense fallback={<div aria-hidden="true" className="h-11 w-52" />}>
+                <AccountMenu />
+              </Suspense>
             </li>
           </ul>
         </nav>
