@@ -92,6 +92,85 @@ _À compléter._
 - Une demande refusée ne peut pas être renvoyée (une seule demande par paire de musiciens).
 - Après la connexion, on arrive sur la liste des musiciens, et non sur le profil qu'on voulait contacter.
 
+## Mon activité
+
+> Simulation de mon activité de développeur web freelance après la formation.
+> Les chiffres viennent du simulateur Believemy « Combien facturer » (barèmes 2026,
+> calcul du 29 novembre 2026). Ce sont des hypothèses, pas des résultats réels.
+
+### 1. Statut et cible
+
+- Statut : micro-entrepreneur, activité libérale (BNC), en franchise de TVA au départ.
+- Lieu : Montpellier, avec des clients locaux et à distance.
+- Cible : artisans, petits commerces, restaurateurs, associations et artistes
+  qui n'ont pas de site ou ont un site vieillissant.
+- Base de départ : mon site professionnel (nicolasclaverol.com) présente déjà mes offres.
+
+### 2. Simulation « Combien facturer »
+
+Hypothèses : seul, sans enfant, aucun autre revenu, imposition au barème,
+100 € de frais par mois (hébergement, domaine, outils, assurance),
+4 jours facturés par semaine (le 5e jour sert à la prospection, aux devis
+et à la comptabilité).
+
+| Élément | Résultat |
+|---|---|
+| Objectif | 2 500 € nets par mois |
+| Jours facturés par an | 181 |
+| Chiffre d'affaires à réaliser | 44 694 € par an (3 725 € par mois) |
+| Cotisations sociales | 11 442 € |
+| Impôt sur le revenu | 1 963 € |
+| Contribution à la formation professionnelle | 89 € |
+| Frais | 1 200 € |
+| Reste | 30 000 € par an |
+| **Tarif minimum** | **247 € par jour, hors taxe** |
+
+### 3. Ce que cela implique pour mes tarifs
+
+Mes offres sont au forfait. En les comparant au tarif minimum de 247 € par jour,
+je sais combien de jours je peux y passer sans perdre d'argent :
+
+| Offre | Prix à partir de | Jours de travail maximum |
+|---|---|---|
+| Assistant sur site existant | 800 € | 3,2 jours |
+| Site vitrine Essentiel | 900 € | 3,6 jours |
+| Site Pro + gestion autonome | 1 200 € | 4,9 jours |
+| Site Pro + assistant automatique | 1 300 € | 5,3 jours |
+| Site e-commerce | 1 800 € | 7,3 jours |
+| Refonte et maintenance | sur devis | selon le devis |
+
+Avec un prix moyen d'environ 1 200 €, il faut environ 37 projets par an,
+soit 3 par mois, pour atteindre 44 694 €.
+Les prix « à partir de » sont des planchers : un projet plus complexe
+se facture plus cher, ce qui laisse de la marge.
+
+### 4. Premiers clients visés
+
+- Artisans du bâtiment et de services (plombiers, électriciens, coiffeurs…).
+- Restaurateurs et petits commerces de proximité.
+- Associations, musiciens et artistes qui veulent présenter leur travail.
+
+### 5. Comment les trouver
+
+- Référencement local : une page par métier et par ville, et une fiche Google Business Profile.
+- Portfolio en ligne : ce projet (Meetune Club) montre ce que je sais construire.
+- Bouche-à-oreille et réseau professionnel local.
+- Démarchage de proximité : cartes de visite et courts échanges avec les commerçants.
+
+### 6. Points de vigilance
+
+- **Seuil de TVA** : 44 694 € dépasse le seuil de la franchise (41 250 € la première année).
+  Dans ce scénario, je devrais facturer la TVA en cours d'année.
+  Il faudra l'anticiper dans mes devis.
+- **Plafond de la micro** : 83 600 € pour les prestations de services.
+  Avec 44 694 €, j'en suis à environ 53 %.
+- **Prospection** : 1 jour par semaine y est consacré, ce qui est pris en compte dans le calcul.
+
+### 7. Meetune Club dans cette activité
+
+Meetune Club est un projet vitrine : il prouve mes compétences (Next.js, base de
+données, authentification, accessibilité) et alimente mon portfolio.
+
 ## Améliorations futures
 
 - Carte interactive des musiciens autour de soi
@@ -107,23 +186,3 @@ _À compléter._
 - Tri par distance directement dans la base (SQL), utile avec beaucoup de profils
 - Communes d'autres pays (Belgique, Suisse…)
 - Vrai code HTTP 404 pour un profil introuvable : aujourd'hui la page « introuvable » s'affiche bien, mais avec un code 200, car la page est envoyée en streaming
-
-## Mon activité
-
-> Cette section est une simulation : elle décrit l'activité que je compte lancer à l'issue de ma formation. Les chiffres sont des hypothèses de travail.
-
-### Statut envisagé
-
-_À compléter : micro-entreprise, et pourquoi._
-
-### Tarif journalier (simulation)
-
-_À compléter avec les résultats de l'outil [Combien facturer](https://believemy.com/fr/outils/combien-facturer) : objectif net, chiffre d'affaires annuel, cotisations, tarif par jour, reste après cotisations._
-
-### Prix du produit
-
-_À compléter : offre gratuite, offre Premium, offre pro._
-
-### Premiers clients visés
-
-_À compléter : cibles et canaux pour les trouver._
