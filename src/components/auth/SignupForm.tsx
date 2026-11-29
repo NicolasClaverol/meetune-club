@@ -2,38 +2,19 @@
 // Composant client : useActionState a besoin de tourner dans le navigateur pour
 // afficher les erreurs renvoyées par le serveur sans recharger la page.
 
-import Link from "next/link";
 import { useActionState } from "react";
 import { signup, type SignupState } from "@/app/inscription/actions";
 import FormField from "@/components/ui/FormField";
 import { PASSWORD_MIN } from "@/lib/validation";
 
-const initialState: SignupState = { errors: {}, email: "", success: false };
+const initialState: SignupState = { errors: {}, email: "" };
 
 export default function SignupForm() {
   // useActionState relie le formulaire à la Server Action :
-  // - state : ce que signup a renvoyé au dernier envoi (erreurs, e-mail, succès) ;
+  // - state : ce que signup a renvoyé au dernier envoi (erreurs, e-mail) ;
   // - formAction : à donner au <form>, il appelle signup sur le serveur ;
   // - pending : vrai pendant l'envoi, pour désactiver le bouton.
   const [state, formAction, pending] = useActionState(signup, initialState);
-
-  if (state.success) {
-    return (
-      <div role="status" className="rounded-2xl border border-white/10 bg-surface p-6 text-center sm:p-8">
-        <h2 className="text-xl font-bold">Compte créé !</h2>
-        <p className="mt-2 text-muted">
-          Bienvenue sur Meetune Club. Votre compte <span className="text-foreground">{state.email}</span>{" "}
-          est prêt ; la connexion arrive très bientôt.
-        </p>
-        <Link
-          href="/musiciens"
-          className="mt-6 inline-flex min-h-11 items-center rounded-lg border border-primary/60 px-4 font-semibold text-violet-200 transition-colors hover:bg-primary/20"
-        >
-          Explorer les musiciens
-        </Link>
-      </div>
-    );
-  }
 
   return (
     // noValidate n'est PAS mis : la validation du navigateur (required, type,

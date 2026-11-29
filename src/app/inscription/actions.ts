@@ -4,6 +4,9 @@
 // qui permet de les appeler quand le formulaire est envoyé.
 
 import { hash } from "bcryptjs";
+import { redirect } from "next/navigation";
+import { AuthError } from "next-auth";
+import { signIn } from "@/auth";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { normalizeEmail, validateSignup, type SignupErrors } from "@/lib/validation";
@@ -22,7 +25,6 @@ export interface SignupState {
   /** E-mail saisi, renvoyé pour le réafficher : React vide le formulaire après
    *  chaque envoi. Le mot de passe, lui, n'est jamais renvoyé au navigateur. */
   email: string;
-  success: boolean;
 }
 
 // Le premier paramètre est l'état précédent, imposé par useActionState
@@ -39,7 +41,7 @@ export async function signup(_previous: SignupState, formData: FormData): Promis
   //    mais ces contrôles se contournent facilement : seule cette vérification compte.
   const errors = validateSignup(email, password, confirm);
   if (Object.keys(errors).length > 0) {
-    return { errors, email, success: false };
+    return { errors, email };
   }
 
   // 2. Hachage : on ne stocke jamais le mot de passe lui-même, seulement son
@@ -61,7 +63,6 @@ export async function signup(_previous: SignupState, formData: FormData): Promis
       return {
         errors: { email: "Un compte existe déjà avec cette adresse e-mail." },
         email,
-        success: false,
       };
     }
 
@@ -72,11 +73,25 @@ export async function signup(_previous: SignupState, formData: FormData): Promis
       errors: {},
       message: "Un problème technique empêche la création du compte. Réessayez dans un instant.",
       email,
-      success: false,
     };
   }
 
-  // Provisoire : la connexion n'existe pas encore. À l'étape suivante, on
-  // connectera directement le musicien et on l'enverra vers /onboarding.
-  return { errors: {}, email, success: true };
+  // 4. Connexion automatique : le musicien vient de choisir son mot de passe,
+  //    inutile de le lui redemander. signIn passe par authorize() (src/auth.ts),
+  //    exactement comme une connexion normale, puis pose le cookie de session.
+  //    Provisoire : /musiciens, en attendant la page /onboarding (étape 4.6).
+  //    Cet appel est volontairement HORS du try ci-dessus : en cas de succès,
+  //    signIn LANCE une redirection, qui ne doit pas être attrapée par ce catch.
+  try {
+    await signIn("credentials", { email, password, redirectTo: "/musiciens" });
+  } catch (error) {
+    // Cas rare (base injoignable entre la création et la connexion) : le compte
+    // existe bien, on envoie donc le musicien se connecter lui-même.
+    // Toute autre erreur, dont la redirection en cas de succès, est relancée.
+    if (error instanceof AuthError) redirect("/connexion");
+    throw error;
+  }
+
+  // Jamais atteint : signIn ou redirect ont déjà changé de page.
+  return { errors: {}, email };
 }
