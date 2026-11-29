@@ -52,7 +52,7 @@ export default function FormField({
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy || undefined}
         // Bordure rouge en cas d'erreur, en plus du texte : la couleur seule ne suffit pas.
-        className={`min-h-11 w-full rounded-lg border bg-background px-3 text-foreground placeholder:text-muted ${error ? "border-red-400" : "border-white/10"}`}
+        className={`min-h-11 w-full rounded-lg border bg-background px-3 text-foreground placeholder:text-muted ${error ? "border-red-400" : "border-field"}`}
       />
       {hint && (
         <p id={`${id}-aide`} className="text-sm text-muted">

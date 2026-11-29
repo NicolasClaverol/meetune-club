@@ -27,7 +27,7 @@ export default function NotFound() {
         </Link>
         <Link
           href="/musiciens"
-          className="flex min-h-11 items-center justify-center rounded-lg border border-primary/60 px-6 font-semibold text-violet-200 transition-colors hover:bg-primary/20"
+          className="flex min-h-11 items-center justify-center rounded-lg border border-primary px-6 font-semibold text-violet-200 transition-colors hover:bg-primary/20"
         >
           Explorer les musiciens
         </Link>

@@ -3,7 +3,7 @@ import Link from "next/link";
 import SignupForm from "@/components/auth/SignupForm";
 
 export const metadata: Metadata = {
-  title: "Inscription · Meetune Club",
+  title: "Inscription",
   description: "Créez votre compte Meetune Club pour rencontrer d'autres musiciens.",
 };
 

@@ -31,7 +31,7 @@ export default function RequestActions({ requestId }: { requestId: string }) {
           name="decision"
           value="DECLINED"
           disabled={pending}
-          className="min-h-11 rounded-lg border border-white/15 px-5 font-semibold text-foreground transition-colors hover:bg-white/5 disabled:cursor-wait disabled:opacity-60"
+          className="min-h-11 rounded-lg border border-field px-5 font-semibold text-foreground transition-colors hover:bg-white/5 disabled:cursor-wait disabled:opacity-60"
         >
           Refuser
         </button>

@@ -13,6 +13,10 @@
   --color-muted: #9a9ab0; /* texte secondaire */
   --color-primary: #8b5cf6; /* violet : accent principal */
   --color-accent: #f59e0b; /* ambre : appels à l'action */
+  /* Bordure des champs de formulaire (classe border-field). Blanc à 40 % :
+     contraste de 3,8:1 avec le fond et les cartes, au-dessus du minimum de 3:1
+     exigé pour repérer un élément d'interface (WCAG, critère 1.4.11). */
+  --color-field: rgb(255 255 255 / 0.4);
 }
 
 /*

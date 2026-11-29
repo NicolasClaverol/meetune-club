@@ -82,7 +82,7 @@ export async function AccountAction() {
       <form action={logout}>
         <button
           type="submit"
-          className="flex min-h-11 items-center rounded-lg border border-white/15 px-3 font-semibold text-foreground transition-colors hover:bg-white/5 md:px-4"
+          className="flex min-h-11 items-center rounded-lg border border-field px-3 font-semibold text-foreground transition-colors hover:bg-white/5 md:px-4"
         >
           Déconnexion
         </button>

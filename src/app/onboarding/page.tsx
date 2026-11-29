@@ -8,7 +8,11 @@ import { requireUserId } from "@/lib/session";
 import { EMPTY_PROFILE } from "@/lib/validation";
 
 export const metadata: Metadata = {
-  title: "Créer mon profil · Meetune Club",
+  title: "Créer mon profil",
+  description: "Créez votre profil de musicien.",
+  // Page privée : propre à chaque musicien connecté, sans intérêt pour un
+  // moteur de recherche. robots index: false ajoute <meta name="robots" content="noindex">.
+  robots: { index: false },
 };
 
 // Partie qui dépend du visiteur (session) et de la base (listes) : affichée

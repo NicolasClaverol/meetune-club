@@ -10,7 +10,7 @@ const PREVIEW_COUNT = 3;
 const primaryButton =
   "flex min-h-11 items-center justify-center rounded-lg bg-accent px-6 font-semibold text-background transition-colors hover:bg-amber-400";
 const secondaryButton =
-  "flex min-h-11 items-center justify-center rounded-lg border border-primary/60 px-6 font-semibold text-violet-200 transition-colors hover:bg-primary/20";
+  "flex min-h-11 items-center justify-center rounded-lg border border-primary px-6 font-semibold text-violet-200 transition-colors hover:bg-primary/20";
 
 // Les trois étapes de « Comment ça marche ».
 const steps = [
@@ -108,7 +108,7 @@ export default function Home() {
               type="text"
               placeholder="Ex. : Lyon"
               autoComplete="address-level2"
-              className="min-h-11 w-full rounded-lg border border-white/10 bg-background px-3 text-foreground placeholder:text-muted"
+              className="min-h-11 w-full rounded-lg border border-field bg-background px-3 text-foreground placeholder:text-muted"
             />
             {/* Style secondaire : l'appel à l'action principal (ambre) reste
                 « Créer mon profil », juste en dessous. */}

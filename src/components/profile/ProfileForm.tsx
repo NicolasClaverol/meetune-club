@@ -46,7 +46,7 @@ function ChoiceGroup({ name, legend, type, choices, checked, error }: ChoiceGrou
           // has-checked: colore l'étiquette quand la case qu'elle contient est cochée.
           <label
             key={choice.value}
-            className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-white/10 px-3 transition-colors has-checked:border-primary has-checked:bg-primary/15"
+            className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-field px-3 transition-colors has-checked:border-primary has-checked:bg-primary/15"
           >
             <input
               type={type}
@@ -158,7 +158,7 @@ export default function ProfileForm({ lists, initialValues, submitLabel }: Profi
           defaultValue={values.bio}
           aria-invalid={errors.bio ? true : undefined}
           aria-describedby={errors.bio ? "profil-bio-aide profil-bio-erreur" : "profil-bio-aide"}
-          className={`w-full rounded-lg border bg-background px-3 py-2 text-foreground ${errors.bio ? "border-red-400" : "border-white/10"}`}
+          className={`w-full rounded-lg border bg-background px-3 py-2 text-foreground ${errors.bio ? "border-red-400" : "border-field"}`}
         />
         <p id="profil-bio-aide" className="text-sm text-muted">
           Votre parcours, vos influences, vos disponibilités ({BIO_MIN} à {BIO_MAX} caractères).

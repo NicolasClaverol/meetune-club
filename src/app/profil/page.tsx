@@ -9,7 +9,11 @@ import { requireUserId } from "@/lib/session";
 import type { ProfileValues } from "@/lib/validation";
 
 export const metadata: Metadata = {
-  title: "Mon profil · Meetune Club",
+  title: "Mon profil",
+  description: "Modifiez votre profil de musicien.",
+  // Page privée : propre à chaque musicien connecté, sans intérêt pour un
+  // moteur de recherche. robots index: false ajoute <meta name="robots" content="noindex">.
+  robots: { index: false },
 };
 
 // Le profil lu en base devient les valeurs de départ du formulaire : le même

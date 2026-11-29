@@ -34,7 +34,7 @@ export default function ErrorState({ title, message, retry }: ErrorStateProps) {
           </button>
           <Link
             href="/"
-            className="flex min-h-11 items-center justify-center rounded-lg border border-primary/60 px-6 font-semibold text-violet-200 transition-colors hover:bg-primary/20"
+            className="flex min-h-11 items-center justify-center rounded-lg border border-primary px-6 font-semibold text-violet-200 transition-colors hover:bg-primary/20"
           >
             Retour à l&apos;accueil
           </Link>

@@ -8,7 +8,11 @@ import { getProfileByUserId } from "@/lib/musicians";
 import { requireUserId } from "@/lib/session";
 
 export const metadata: Metadata = {
-  title: "Messages · Meetune Club",
+  title: "Messages",
+  description: "Vos demandes de contact reçues et envoyées.",
+  // Page privée : propre à chaque musicien connecté, sans intérêt pour un
+  // moteur de recherche. robots index: false ajoute <meta name="robots" content="noindex">.
+  robots: { index: false },
 };
 
 async function Requests() {

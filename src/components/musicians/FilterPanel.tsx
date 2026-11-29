@@ -27,7 +27,7 @@ const levelOptions = Object.entries(LEVEL_LABELS).map(([value, label]) => ({
 }));
 
 const fieldClasses =
-  "min-h-11 w-full rounded-lg border border-white/10 bg-background px-3 text-foreground";
+  "min-h-11 w-full rounded-lg border border-field bg-background px-3 text-foreground";
 
 interface SelectFieldProps {
   name: string;

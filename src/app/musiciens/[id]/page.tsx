@@ -13,7 +13,8 @@ import { getMusicianById } from "@/lib/musicians";
 // et le build n'a pas besoin d'accéder à la base. Pendant la requête, Next
 // affiche le squelette de loading.tsx.
 
-// Titre d'onglet propre à chaque profil : « Léa Fontaine (Guitare, Chant) — Meetune Club ».
+// Titre d'onglet propre à chaque profil : « Léa Fontaine (Guitare, Chant) · Meetune Club »
+// (la fin vient du modèle de titre défini dans layout.tsx).
 export async function generateMetadata({
   params,
 }: PageProps<"/musiciens/[id]">): Promise<Metadata> {
@@ -22,7 +23,7 @@ export async function generateMetadata({
   if (!musician) return {};
 
   return {
-    title: `${musician.name} (${musician.instruments.map(({ name }) => name).join(", ")}) — Meetune Club`,
+    title: `${musician.name} (${musician.instruments.map(({ name }) => name).join(", ")})`,
     description: musician.bio,
   };
 }
@@ -107,7 +108,7 @@ export default async function MusicianProfilePage({ params }: PageProps<"/musici
               target="_blank"
               // noopener : la page YouTube ne peut pas contrôler notre onglet.
               rel="noopener noreferrer"
-              className="flex min-h-11 items-center justify-center rounded-lg border border-primary/60 px-6 font-semibold text-violet-200 transition-colors hover:bg-primary/20 sm:inline-flex"
+              className="flex min-h-11 items-center justify-center rounded-lg border border-primary px-6 font-semibold text-violet-200 transition-colors hover:bg-primary/20 sm:inline-flex"
             >
               Voir sur YouTube
               <span className="sr-only"> (s&apos;ouvre dans un nouvel onglet)</span>

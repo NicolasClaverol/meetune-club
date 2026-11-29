@@ -5,7 +5,9 @@ import MusicianResults from "@/components/musicians/MusicianResults";
 import { CardGridSkeleton } from "@/components/ui/Skeleton";
 
 export const metadata: Metadata = {
-  title: "Explorer les musiciens · Meetune Club",
+  title: "Explorer les musiciens",
+  description:
+    "Parcourez les profils de musiciens et filtrez par instrument, genre, ville, niveau ou objectif.",
 };
 
 // La page n'attend pas searchParams elle-même : le titre ne dépend pas de l'URL,

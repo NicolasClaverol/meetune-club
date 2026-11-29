@@ -45,7 +45,7 @@ export default async function MusicianResults({ searchParams }: MusicianResultsP
         </p>
         <Link
           href="/musiciens"
-          className="mt-6 inline-flex min-h-11 items-center rounded-lg border border-primary/60 px-4 font-semibold text-violet-200 transition-colors hover:bg-primary/20"
+          className="mt-6 inline-flex min-h-11 items-center rounded-lg border border-primary px-4 font-semibold text-violet-200 transition-colors hover:bg-primary/20"
         >
           Voir tous les musiciens
         </Link>

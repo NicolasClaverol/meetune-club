@@ -53,7 +53,7 @@ export default function MusicianCard({ musician, headingLevel = "h2" }: Musician
         // Sans ce label, un lecteur d'écran annoncerait 20 fois « Voir le profil »
         // sans dire de qui il s'agit.
         aria-label={`Voir le profil de ${musician.name}`}
-        className="mt-auto flex min-h-11 items-center justify-center rounded-lg border border-primary/60 font-semibold text-violet-200 transition-colors hover:bg-primary/20"
+        className="mt-auto flex min-h-11 items-center justify-center rounded-lg border border-primary font-semibold text-violet-200 transition-colors hover:bg-primary/20"
       >
         Voir le profil
       </Link>
