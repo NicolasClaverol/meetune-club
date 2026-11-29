@@ -16,7 +16,7 @@ Concurrent identifié : bandmatch.ch (annonces textuelles, pas de vrais profils,
 
 - Next.js (App Router) + TypeScript
 - Tailwind CSS
-- Phase 1 : données fictives dans `src/lib/mock-data.ts`
+- Phase 1 (terminée) : interface construite avec des données fictives ; `src/lib/mock-data.ts` a été supprimé, les pages lisent la base via `src/lib/musicians.ts`
 - Phase 2 : Prisma + PostgreSQL (Supabase ou Neon) et NextAuth
 
 ## Documents de référence

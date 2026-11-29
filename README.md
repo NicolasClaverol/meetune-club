@@ -64,6 +64,9 @@ _À compléter._
 - Extrait audio sur le profil
 - Messagerie intégrée
 - Notifications par e-mail
+- Recherche libre par mot-clé dans le nom et la présentation des musiciens
+- Recherche de ville insensible aux accents (extension PostgreSQL `unaccent`)
+- Vrai code HTTP 404 pour un profil introuvable : aujourd'hui la page « introuvable » s'affiche bien, mais avec un code 200, car la page est envoyée en streaming
 
 ## Mon activité
 
