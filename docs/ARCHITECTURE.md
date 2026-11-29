@@ -6,8 +6,8 @@ Document technique du projet (nom provisoire : Meetune Club). Il décrit les pag
 
 | Route | Rôle | Accès |
 |---|---|---|
-| `/` | Accueil : recherche par ville, « Comment ça marche », aperçu de 3 profils, boutons selon l'état connecté (voir section 9) | Public |
-| `/musiciens` | Exploration : cartes de musiciens + filtres (instrument, genre, ville, niveau, objectif) | Public |
+| `/` | Accueil : recherche par ville avec suggestions (rayon de 30 km), « Comment ça marche », aperçu de 3 profils, boutons selon l'état connecté (voir sections 9 et 10) | Public |
+| `/musiciens` | Exploration : cartes de musiciens + filtres (instrument, genre, ville et rayon, niveau, objectif), tri par distance en recherche par proximité (voir section 10) | Public |
 | `/musiciens/[id]` | Profil détaillé + bloc « Contact » (voir section 8) | Public (contact : connecté, avec profil) |
 | `/inscription` | Création de compte | Non connecté (sinon redirection vers `/profil`) |
 | `/connexion` | Connexion | Non connecté (sinon redirection vers `/profil`) |
@@ -45,7 +45,11 @@ model Profile {
   userId      String   @unique
   user        User     @relation(fields: [userId], references: [id])
   name        String
-  city        String
+  city        String   // nom de la commune, affiché
+  cityCode    String?  // code INSEE, vérifié auprès de geo.api.gouv.fr
+  latitude    Float?   // centre de la commune
+  longitude   Float?
+  department  String?  // code du département (« 69 », « 2A », « 974 »)
   level       Level
   bio         String
   youtubeUrl  String?
@@ -75,6 +79,8 @@ model ContactRequest {
 enum Level { DEBUTANT INTERMEDIAIRE CONFIRME PRO }
 enum RequestStatus { PENDING ACCEPTED DECLINED }
 ```
+
+Les quatre colonnes de la commune sont facultatives (`?`) : les profils créés avant la recherche par proximité n'en ont pas (voir section 10).
 
 Relations plusieurs-à-plusieurs (instruments, genres, objectifs) : un musicien peut jouer de plusieurs instruments et un instrument a plusieurs musiciens.
 
@@ -112,7 +118,7 @@ src/
 │   ├── layout/                   # Header, AccountMenu (liens et bouton selon l'état connecté), Footer
 │   ├── musicians/                # MusicianCard, MusicianResults, FilterPanel
 │   ├── profile/                  # ProfileForm (création et modification)
-│   └── ui/                       # Avatar, Badge, FormField, ErrorState, Skeleton, InstrumentLabel
+│   └── ui/                       # Avatar, Badge, FormField, ErrorState, Skeleton, InstrumentLabel, CommuneCombobox
 ├── generated/prisma/             # client Prisma généré (ignoré par Git)
 └── lib/
     ├── db.ts                     # client Prisma partagé
@@ -120,6 +126,9 @@ src/
     ├── contacts.ts               # lecture des demandes de contact (statut d'une paire, listes de /messages)
     ├── labels.ts                 # libellés affichés (niveaux, objectifs, statuts de demande, emojis des instruments)
     ├── reference-lists.ts        # liste des instruments (partagée par le seed et le site)
+    ├── communes.ts               # vérification d'une commune auprès de geo.api.gouv.fr (serveur), cache
+    ├── geo-api.ts                # adresse de l'API des communes (partagée avec le navigateur)
+    ├── geo.ts                    # rectangle de recherche, distance (Haversine), rayons
     ├── validation.ts             # validation des formulaires (inscription, profil, message de contact)
     ├── profile-actions.ts        # Server Action saveProfile (création et modification)
     ├── contact-actions.ts        # Server Actions sendContactRequest et respondToRequest
@@ -197,7 +206,7 @@ Les pages ne parlent jamais directement à Prisma : elles passent par `lib/music
 
 | Choix | Pourquoi |
 |---|---|
-| **Accueil : recherche par ville en formulaire GET** | Le champ « Votre ville » (`name="ville"`) envoie vers `/musiciens?ville=…` : le navigateur construit l'adresse lui-même, comme pour les filtres. Pas de JavaScript ni de code serveur. |
+| **Accueil : recherche par ville en formulaire GET** | Le champ « Votre ville » envoie vers `/musiciens?ville=…&commune=…&rayon=30` : le navigateur construit l'adresse lui-même à partir du `name` des champs, comme pour les filtres. Les suggestions de communes demandent JavaScript (voir section 10) ; sans lui, le champ reste un champ texte et la recherche se fait par nom de ville. |
 | **Accueil : aperçu et boutons dans des `Suspense`** | L'aperçu (3 profils par ordre alphabétique, `getMusicianPreview`) lit la base, et les boutons (« Créer mon profil » ou « Mon profil ») lisent la session : chacun est dans un `Suspense`, le reste de l'accueil s'affiche tout de suite. Si la base ne répond pas, seul l'aperçu est remplacé par un message. `Profile` n'a pas de date de création : sans migration, pas de « derniers inscrits ». |
 | **Page 404 en français** (`not-found.tsx`) | Affichée pour toute adresse inconnue (vrai code HTTP 404) et quand une page appelle `notFound()`. Pour un profil inconnu, la page est déjà envoyée en streaming : le code reste 200, et Next ajoute `noindex` dans les deux cas. |
 | **`ErrorState`** partagé par les `error.tsx` | Un seul bloc d'erreur (titre, message, « Réessayer » avec `retry()`, retour à l'accueil) pour `/musiciens`, `/profil`, `/onboarding` et `/messages`. Le détail technique reste dans les journaux du serveur. |
@@ -212,7 +221,23 @@ Les pages ne parlent jamais directement à Prisma : elles passent par `lib/music
 
 | **Icônes des instruments** (emojis) | `INSTRUMENT_EMOJIS: Record<Instrument, string>` dans `labels.ts` : TypeScript exige un emoji pour chaque instrument de la liste de référence ; un instrument de la base absent de la table reçoit 🎵. La liste `INSTRUMENTS` est dans `src/lib/reference-lists.ts`, un fichier sans dépendance : l'importer depuis `prisma/seed-data.ts` aurait envoyé au navigateur tout le fichier de seed (profils fictifs et e-mails), car le formulaire de profil est un composant client. Seulement des emojis anciens, visibles sous Windows 10 (🎶 pour la flûte, 🥁 pour les percussions, 🎸 pour la basse). L'emoji est décoratif (`aria-hidden`, composant `InstrumentLabel`) : le nom reste écrit à côté. Affiché sur les cartes, le profil et le formulaire de profil ; pas dans le panneau de filtres, dont les `<option>` natives n'acceptent que du texte : un lecteur d'écran y lirait l'emoji en plus du nom. |
 
-## 10. Direction visuelle
+## 10. Recherche par proximité
+
+| Choix | Pourquoi |
+|---|---|
+| **Colonnes facultatives, migration rétrocompatible** | `cityCode`, `latitude`, `longitude` et `department` ajoutées à `Profile` sans `NOT NULL` ni valeur par défaut : la migration (`ALTER TABLE … ADD COLUMN`) ne modifie aucune donnée, et le code déjà en ligne, qui ne connaît pas ces colonnes, continue de fonctionner. La base de développement étant celle du site, la migration a été créée avec `migrate dev --create-only`, relue, puis appliquée avec `migrate deploy`, qui ne réinitialise jamais la base. |
+| **Communes : API publique `geo.api.gouv.fr`** | Gratuite, sans clé, à jour (code INSEE, nom, département, centre de la commune). Aucun paquet ajouté. Les 20 profils fictifs ont leurs valeurs écrites en dur dans `seed-data.ts` : le seed n'appelle pas l'API. |
+| **Suggestions : appel direct du navigateur** (`CommuneCombobox`) | Plus simple et plus rapide qu'une route de notre serveur, sans fonction Vercel appelée à chaque frappe ; surtout, chaque visiteur a sa propre limite d'appels de l'API, au lieu de partager celle de notre serveur. En échange, le navigateur du visiteur contacte un service de l'État (mentionné dans le README). Au moins 2 lettres, 300 ms d'attente après la dernière frappe, 8 suggestions classées par population, requête précédente annulée (`AbortController`). |
+| **Revalidation côté serveur** (`saveProfile`) | Le formulaire n'envoie que le texte tapé et le code INSEE de la suggestion choisie. Le serveur vérifie le format du code, redemande la commune à l'API et enregistre le nom, le département et les coordonnées **renvoyés par l'API** : rien de ce qui vient du navigateur n'est enregistré tel quel. Code inchangé : pas d'appel, on garde les valeurs déjà vérifiées. Pas de code (navigateur sans JavaScript, ou nom tapé sans choisir) : recherche par nom, la commune la plus peuplée de ce nom est retenue, et le profil affiche « Saint-Denis (974) » : le choix est visible. |
+| **Distance : rectangle, puis Haversine** | Étape 1, dans la requête Prisma : seulement les profils dont la latitude et la longitude sont dans le rectangle qui entoure le cercle (un degré de latitude ≈ 111 km ; un degré de longitude rétrécit avec la latitude). Étape 2, dans le code : la vraie distance à vol d'oiseau (formule de Haversine), pour retirer les coins du rectangle et trier du plus proche au plus loin. Aucune extension de base de données. |
+| **Adresse partageable** | `/musiciens?ville=Lyon&commune=69123&rayon=30` : le code de la commune, le rayon (10, 30, 50 ou 100 km ; toute autre valeur donne 30) et le nom. Sans `commune` (pas de suggestion choisie, sans JavaScript, ancien lien `?ville=`), le nom filtre les villes comme avant. |
+| **`"use cache"` sur la commune recherchée** | `getCommuneForSearch` met en cache la réponse de l'API (`cacheLife("weeks")`, jusqu'à 30 jours) : une commune ne bouge pas, et une recherche n'interroge l'API qu'une fois par commune. Une erreur n'est pas mise en cache. |
+| **Profils sans coordonnées** | Les profils créés avant la migration ont une latitude `NULL` : ils ne remplissent pas les conditions du rectangle et sont exclus des recherches par distance, puisqu'on ne peut pas calculer leur distance. Ils restent visibles sans filtre de ville. Dans `/profil`, un message leur demande de choisir leur commune dans la liste. |
+| **Secours si l'API est en panne** | Délai maximal de 4 s. À l'enregistrement d'un profil : rien n'est enregistré, un message invite à réessayer et toutes les saisies sont conservées. Pendant une recherche : retour au filtre par nom de ville, avec un message au-dessus des résultats. Pendant la saisie : « Suggestions indisponibles », le champ reste un champ texte. |
+| **Combobox accessible** | Modèle « combobox » WAI-ARIA, sans paquet : `role="combobox"`, `aria-expanded`, `aria-controls`, `aria-autocomplete="list"`, `aria-activedescendant` ; liste `role="listbox"` d'options `role="option"` avec `aria-selected`. ↑ / ↓ pour parcourir, Entrée pour choisir, Échap pour fermer ; zone `aria-live` qui annonce le nombre de suggestions. Options de 44 px de haut, département affiché pour distinguer les homonymes. Sans JavaScript, c'est un simple champ texte. |
+| **Aucun résultat** | « Aucun musicien trouvé à moins de 10 km de Lyon (69) », avec un bouton « Élargir à 30 km » (rayon suivant, autres filtres conservés). |
+
+## 11. Direction visuelle
 
 - **Thème** : sombre, inspiré des plateformes musicales
 - **Fond** : `#0B0B12` (presque noir, légère teinte violette) ; cartes `#15151F`
@@ -222,7 +247,7 @@ Les pages ne parlent jamais directement à Prisma : elles passent par `lib/music
 - **Carte musicien** : avatar rond coloré, nom, ville, badges d'instruments, badges de genres, niveau, bouton « Voir le profil »
 - **Accessibilité** : contraste suffisant, focus visibles, boutons de taille tactile sur mobile
 
-## 11. Ordre de développement
+## 12. Ordre de développement
 
 1. Initialiser le projet, le dépôt Git et le README
 2. Composants d'interface avec `mock-data.ts` (accueil, cartes, filtres)
@@ -237,9 +262,11 @@ Les pages ne parlent jamais directement à Prisma : elles passent par `lib/music
 6. Finitions : gestion d'erreurs, états vides, responsive, README final, section « Mon activité »
    - fait : page d'accueil, page 404, états d'erreur et squelettes de chargement, métadonnées, accessibilité de base, contrôle responsive
    - à faire : README final, section « Mon activité »
-7. Vidéo de démonstration
+7. Recherche par proximité
+   - fait : colonnes de la commune (migration), saisie de la commune avec suggestions et vérification par le serveur, recherche dans un rayon avec tri par distance
+8. Vidéo de démonstration
 
-## 12. Améliorations futures
+## 13. Améliorations futures
 
 - Carte interactive des musiciens autour de soi
 - Extrait audio sur le profil
@@ -255,3 +282,6 @@ Les pages ne parlent jamais directement à Prisma : elles passent par `lib/music
 - Mot de passe oublié (lien de réinitialisation par e-mail)
 - Suppression de son compte
 - Date de création des profils (migration), pour montrer les derniers inscrits sur l'accueil
+- Branche de développement Neon séparée de la base du site en ligne
+- Tri par distance directement en SQL (extension PostGIS ou `earthdistance`), utile avec beaucoup de profils
+- Communes d'autres pays (Belgique, Suisse…)
