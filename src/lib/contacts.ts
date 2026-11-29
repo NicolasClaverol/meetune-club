@@ -27,3 +27,34 @@ export async function getContactStatus(viewerId: string, otherId: string): Promi
 
   return { sentStatus: sent?.status ?? null, hasReceived: received !== null };
 }
+
+// Ce qu'on affiche de l'autre musicien : son profil public (nom, couleur
+// d'avatar, lien vers sa page). Rien de plus, en particulier pas son e-mail.
+const otherProfile = { select: { profile: { select: { id: true, name: true, hue: true } } } };
+
+/** Demandes reçues et envoyées par un compte, les plus récentes d'abord. */
+export async function getRequestsForUser(userId: string) {
+  // Le filtre (toId ou fromId = le compte connecté) est la vraie protection :
+  // la requête ne peut renvoyer que les demandes qui concernent ce compte.
+  const [received, sent] = await Promise.all([
+    prisma.contactRequest.findMany({
+      where: { toId: userId },
+      orderBy: { createdAt: "desc" },
+      select: { id: true, message: true, status: true, createdAt: true, from: otherProfile },
+    }),
+    prisma.contactRequest.findMany({
+      where: { fromId: userId },
+      orderBy: { createdAt: "desc" },
+      select: { id: true, message: true, status: true, createdAt: true, to: otherProfile },
+    }),
+  ]);
+
+  // On aplatit : « l'autre musicien » s'appelle other dans les deux listes,
+  // ce qui permet d'afficher les deux avec le même composant.
+  return {
+    received: received.map(({ from, ...request }) => ({ ...request, other: from.profile })),
+    sent: sent.map(({ to, ...request }) => ({ ...request, other: to.profile })),
+  };
+}
+
+export type ContactRequestItem = Awaited<ReturnType<typeof getRequestsForUser>>["received"][number];

@@ -73,7 +73,14 @@ export default async function ContactSection({ profileId, ownerId, name }: Conta
   // 5. L'autre musicien a déjà écrit : on lui répond plutôt que de créer une
   //    deuxième demande en sens inverse (règle revérifiée dans sendContactRequest).
   if (status.hasReceived) {
-    return <p className="text-muted">Cette personne vous a déjà écrit.</p>;
+    return (
+      <p className="text-muted">
+        Cette personne vous a déjà écrit.{" "}
+        <Link href="/messages" className={linkClasses}>
+          Voir vos messages
+        </Link>
+      </p>
+    );
   }
 
   // 6. Tous les cas précédents écartés : le formulaire.

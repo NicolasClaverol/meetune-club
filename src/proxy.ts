@@ -3,15 +3,16 @@
 // Il redirige tôt, avant que la page commence à s'afficher, d'où un vrai code
 // HTTP 307 et aucun flash de contenu.
 //
-// Ce n'est qu'une première barrière : chaque page réservée et la Server Action
-// saveProfile revérifient la session avec requireUserId() (src/lib/session.ts).
+// Ce n'est qu'une première barrière : chaque page réservée et chaque Server
+// Action (saveProfile, sendContactRequest…) revérifient la session avec
+// requireUserId() (src/lib/session.ts).
 // Si le matcher était mal écrit ou contourné, les données resteraient protégées.
 
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 
 // Pages réservées aux musiciens connectés.
-const PROTECTED = ["/profil", "/onboarding"];
+const PROTECTED = ["/profil", "/onboarding", "/messages"];
 // Pages réservées aux visiteurs NON connectés (inutiles une fois connecté).
 const GUEST_ONLY = ["/connexion", "/inscription"];
 
