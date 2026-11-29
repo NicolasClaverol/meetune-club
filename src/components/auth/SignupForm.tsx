@@ -5,62 +5,10 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { signup, type SignupState } from "@/app/inscription/actions";
+import FormField from "@/components/ui/FormField";
 import { PASSWORD_MIN } from "@/lib/validation";
 
 const initialState: SignupState = { errors: {}, email: "", success: false };
-
-const inputClasses =
-  "min-h-11 w-full rounded-lg border bg-background px-3 text-foreground placeholder:text-muted";
-
-interface FieldProps {
-  name: string;
-  label: string;
-  type: "email" | "password";
-  autoComplete: string;
-  error?: string;
-  /** Indication affichée sous le champ (ex. : longueur minimale). */
-  hint?: string;
-  defaultValue?: string;
-  minLength?: number;
-}
-
-function Field({ name, label, type, autoComplete, error, hint, defaultValue, minLength }: FieldProps) {
-  const id = `inscription-${name}`;
-  // aria-describedby relie le champ à son indication et à son erreur : un
-  // lecteur d'écran les lit quand on arrive sur le champ.
-  const describedBy = [hint && `${id}-aide`, error && `${id}-erreur`].filter(Boolean).join(" ");
-
-  return (
-    <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-sm text-muted">
-        {label}
-      </label>
-      <input
-        id={id}
-        name={name}
-        type={type}
-        autoComplete={autoComplete}
-        required
-        minLength={minLength}
-        defaultValue={defaultValue}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy || undefined}
-        // Bordure rouge en cas d'erreur, en plus du texte : la couleur seule ne suffit pas.
-        className={`${inputClasses} ${error ? "border-red-400" : "border-white/10"}`}
-      />
-      {hint && (
-        <p id={`${id}-aide`} className="text-sm text-muted">
-          {hint}
-        </p>
-      )}
-      {error && (
-        <p id={`${id}-erreur`} className="text-sm text-red-300">
-          {error}
-        </p>
-      )}
-    </div>
-  );
-}
 
 export default function SignupForm() {
   // useActionState relie le formulaire à la Server Action :
@@ -94,7 +42,8 @@ export default function SignupForm() {
       action={formAction}
       className="flex flex-col gap-4 rounded-2xl border border-white/10 bg-surface p-6 sm:p-8"
     >
-      <Field
+      <FormField
+        id="inscription-email"
         name="email"
         label="Adresse e-mail"
         type="email"
@@ -102,7 +51,8 @@ export default function SignupForm() {
         error={state.errors.email}
         defaultValue={state.email}
       />
-      <Field
+      <FormField
+        id="inscription-password"
         name="password"
         label="Mot de passe"
         type="password"
@@ -112,7 +62,8 @@ export default function SignupForm() {
         hint={`${PASSWORD_MIN} caractères minimum.`}
         error={state.errors.password}
       />
-      <Field
+      <FormField
+        id="inscription-confirm"
         name="confirm"
         label="Confirmer le mot de passe"
         type="password"

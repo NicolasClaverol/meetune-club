@@ -1,8 +1,6 @@
 import Link from "next/link";
 
 // Liens de navigation. « S'inscrire » est mis à part (bouton ambre, plus bas).
-// La page /connexion sera créée à l'étape suivante : d'ici là, ce lien mène à
-// la page « introuvable ».
 const navLinks = [
   { href: "/musiciens", label: "Explorer" },
   { href: "/connexion", label: "Connexion" },

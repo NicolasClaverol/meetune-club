@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import SignupForm from "@/components/auth/SignupForm";
 
 export const metadata: Metadata = {
@@ -20,6 +21,16 @@ export default function SignupPage() {
       <div className="mt-8">
         <SignupForm />
       </div>
+
+      <p className="mt-6 text-center text-muted">
+        Déjà inscrit ?{" "}
+        <Link
+          href="/connexion"
+          className="inline-flex min-h-11 items-center font-semibold text-violet-200 underline-offset-4 hover:underline"
+        >
+          Se connecter
+        </Link>
+      </p>
     </section>
   );
 }
