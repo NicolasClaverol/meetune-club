@@ -15,6 +15,8 @@ Document technique du projet (nom provisoire : Meetune Club). Il décrit les pag
 | `/profil` | Édition de son propre profil | Connecté |
 | `/messages` | Demandes de contact reçues et envoyées | Connecté |
 
+**Adresses des profils** : `[id]` est l'identifiant du profil en base (`Profile.id`), un cuid généré par Prisma (ex. `/musiciens/cmwe3dbih00016rtc2amzanr7`). Il est unique et ne se devine pas, mais il n'est pas lisible. Un identifiant inconnu affiche la page « introuvable ». Comme la page est envoyée en streaming (voir `loading.tsx`), le code HTTP reste 200 ; Next ajoute une balise `noindex` pour que les moteurs de recherche ne l'indexent pas.
+
 ## 2. Fonctionnalités du MVP
 
 1. Inscription et connexion
@@ -80,35 +82,49 @@ Relations plusieurs-à-plusieurs (instruments, genres, objectifs) : un musicien 
 ```
 src/
 ├── app/
+│   ├── layout.tsx                # structure commune (Header, Footer, polices)
 │   ├── page.tsx                  # accueil
 │   ├── musiciens/
 │   │   ├── page.tsx              # liste + filtres
-│   │   └── [id]/page.tsx         # profil détaillé
-│   ├── inscription/ connexion/ onboarding/ profil/ messages/
-│   └── api/                      # routes API (auth, contact)
+│   │   ├── error.tsx             # message si la base ne répond pas (liste et profil)
+│   │   └── [id]/
+│   │       ├── page.tsx          # profil détaillé
+│   │       └── loading.tsx       # squelette pendant la lecture du profil
+│   ├── inscription/ connexion/ onboarding/ profil/ messages/   # à venir
+│   └── api/                      # à venir : routes API (auth, contact)
 ├── components/
 │   ├── layout/                   # Header, Footer
-│   ├── musicians/                # MusicianCard, FilterSidebar, TagList
-│   └── ui/                       # Button, Input, Badge, Avatar
+│   ├── musicians/                # MusicianCard, MusicianResults, FilterPanel
+│   └── ui/                       # Avatar, Badge
+├── generated/prisma/             # client Prisma généré (ignoré par Git)
 └── lib/
-    ├── mock-data.ts              # données fictives (phase 1)
-    ├── db.ts                     # client Prisma (phase 2)
-    └── auth.ts                   # configuration NextAuth
+    ├── db.ts                     # client Prisma partagé
+    ├── musicians.ts              # lecture des musiciens et traduction des filtres en requête Prisma
+    ├── labels.ts                 # libellés affichés (niveaux, objectifs)
+    ├── search-params.ts          # lecture des paramètres d'URL
+    └── auth.ts                   # à venir : configuration NextAuth
 prisma/
-└── schema.prisma
+├── schema.prisma                 # modèle de données
+├── migrations/                   # historique des changements de la base
+├── seed.ts                       # remplit la base (npx prisma db seed)
+└── seed-data.ts                  # musiciens fictifs de démonstration
 docs/
 └── ARCHITECTURE.md
 ```
+
+Les pages ne parlent jamais directement à Prisma : elles passent par `lib/musicians.ts`. La logique des filtres est donc écrite à un seul endroit.
 
 ## 5. Choix techniques et justifications
 
 | Choix | Pourquoi |
 |---|---|
 | **Next.js (App Router)** | Imposé. Rendu côté serveur : bon pour le référencement des profils et chargement rapide. |
-| **TypeScript** | Les types `Musician`, `Level`, etc. évitent des erreurs de données et documentent le code. |
+| **TypeScript** | Les types évitent des erreurs de données et documentent le code. Le type `Musician` est généré par Prisma à partir du schéma, il ne peut donc pas s'en écarter. |
 | **Tailwind CSS** | Imposé. Composants cohérents, responsive rapide avec les préfixes `sm:` `md:` `lg:`. |
 | **Filtres dans l'URL** (`/musiciens?genre=Rock&ville=Lyon`) | Recherche partageable, bouton retour fonctionnel, rendu serveur simple. |
-| **Données fictives d'abord** | Permet de construire et valider l'interface avant la base de données, puis de remplacer `mock-data.ts` par des requêtes Prisma. |
+| **Données fictives d'abord** | L'interface a été construite et validée avec un fichier `mock-data.ts`, remplacé ensuite par des requêtes Prisma (étape 4) puis supprimé. |
+| **Lecture à chaque visite** (pas de pages pré-générées) | Un profil créé après la mise en ligne s'affiche tout de suite, et le build n'a pas besoin d'accéder à la base. `loading.tsx` affiche un squelette pendant la requête. |
+| **Libellés dans le code** (`labels.ts`) | La base stocke des valeurs courtes et stables (`CONFIRME`, `jam`) ; le texte affiché (« Confirmé », « Jam sessions ») relève de l'interface. |
 | **Prisma + PostgreSQL** | Schéma lisible, types générés, relations claires. Hébergement gratuit possible (Supabase ou Neon). |
 | **NextAuth** | Solution d'authentification éprouvée, évite de gérer soi-même les sessions. |
 | **Contrainte d'unicité sur ContactRequest** | Empêche les doublons au niveau de la base, pas seulement dans l'interface. |
@@ -130,6 +146,9 @@ docs/
 2. Composants d'interface avec `mock-data.ts` (accueil, cartes, filtres)
 3. Page profil détaillé et responsive
 4. Base de données, authentification, onboarding
+   - fait : installation de Prisma, schéma et migration, client partagé, script de seed
+   - fait : liste `/musiciens` et profil `/musiciens/[id]` lus depuis la base (suppression de `mock-data.ts`)
+   - à faire : authentification (NextAuth), inscription, connexion, onboarding
 5. Contact entre musiciens
 6. Finitions : gestion d'erreurs, états vides, responsive, README final, section « Mon activité »
 7. Vidéo de démonstration
@@ -143,3 +162,6 @@ docs/
 - Photos de profil (Cloudinary)
 - Profils de groupes qui recrutent
 - Offre Premium et offre pro (écoles de musique, salles)
+- Recherche libre par mot-clé (nom, présentation)
+- Filtre par ville insensible aux accents (extension PostgreSQL `unaccent`)
+- Adresses de profil lisibles (`/musiciens/lea-fontaine`), avec un champ `slug` unique

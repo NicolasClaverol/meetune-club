@@ -1,6 +1,6 @@
 // Données de démonstration insérées dans la base par prisma/seed.ts.
-// Tous les musiciens sont fictifs. Ce fichier est autonome : il ne dépend pas
-// de src/lib/mock-data.ts, qui sera supprimé à l'étape 4.3.
+// Tous les musiciens sont fictifs. C'est la seule source des données de
+// démonstration : le site les lit ensuite dans la base, jamais dans ce fichier.
 import { Level } from "../src/generated/prisma/enums";
 
 // Listes de référence (tables Instrument, Genre et Goal).

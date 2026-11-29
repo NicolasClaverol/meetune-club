@@ -1,11 +1,19 @@
-import { getInitials } from "@/lib/mock-data";
-
 interface AvatarProps {
   name: string;
   /** Teinte de 0 à 360 (roue des couleurs) qui donne la couleur du fond. */
   hue: number;
   /** "md" pour les cartes, "lg" pour la page profil. */
   size?: "md" | "lg";
+}
+
+/** Initiales pour l'avatar : "Léa Fontaine" -> "LF". */
+function getInitials(name: string): string {
+  return name
+    .split(" ")
+    .map((part) => part[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
 }
 
 const sizeClasses = {
