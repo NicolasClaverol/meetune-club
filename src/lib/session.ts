@@ -3,6 +3,16 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { auth } from "@/auth";
 
+/** Identifiant du compte connecté, ou null si personne n'est connecté. */
+export async function getUserId(): Promise<string | null> {
+  // Comme dans AccountMenu : auth() génère une valeur aléatoire, que Next
+  // refuse pendant le pré-rendu. connection() reporte la suite à la visite.
+  await connection();
+
+  const session = await auth();
+  return session?.user?.id ?? null;
+}
+
 /**
  * Identifiant du compte connecté. Si personne n'est connecté, redirige vers
  * /connexion : le code qui suit l'appel ne s'exécute jamais sans compte.
@@ -13,12 +23,7 @@ import { auth } from "@/auth";
  * là où les données sont modifiées, pas seulement là où le formulaire s'affiche.
  */
 export async function requireUserId(): Promise<string> {
-  // Comme dans AccountMenu : auth() génère une valeur aléatoire, que Next
-  // refuse pendant le pré-rendu. connection() reporte la suite à la visite.
-  await connection();
-
-  const session = await auth();
-  const userId = session?.user?.id;
+  const userId = await getUserId();
   if (!userId) redirect("/connexion");
   return userId;
 }

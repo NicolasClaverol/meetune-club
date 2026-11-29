@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import ContactSection from "@/components/contact/ContactSection";
 import Avatar from "@/components/ui/Avatar";
 import Badge from "@/components/ui/Badge";
 import { GOAL_LABELS, LEVEL_LABELS } from "@/lib/labels";
@@ -97,35 +99,35 @@ export default async function MusicianProfilePage({ params }: PageProps<"/musici
           <p className="mt-3 leading-relaxed text-muted">{musician.bio}</p>
         </section>
 
-        <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-          {/* Le contact demande d'être connecté : il sera activé avec l'authentification (étape 5). */}
-          <button
-            type="button"
-            disabled
-            aria-describedby="contact-info"
-            className="min-h-11 cursor-not-allowed rounded-lg bg-accent px-6 font-semibold text-background opacity-50"
-          >
-            Contacter
-          </button>
-
-          {/* Affiché seulement si le profil a un lien YouTube (champ facultatif). */}
-          {musician.youtubeUrl && (
+        {/* Affiché seulement si le profil a un lien YouTube (champ facultatif). */}
+        {musician.youtubeUrl && (
+          <div className="mt-8">
             <a
               href={musician.youtubeUrl}
               target="_blank"
               // noopener : la page YouTube ne peut pas contrôler notre onglet.
               rel="noopener noreferrer"
-              className="flex min-h-11 items-center justify-center rounded-lg border border-primary/60 px-6 font-semibold text-violet-200 transition-colors hover:bg-primary/20"
+              className="flex min-h-11 items-center justify-center rounded-lg border border-primary/60 px-6 font-semibold text-violet-200 transition-colors hover:bg-primary/20 sm:inline-flex"
             >
               Voir sur YouTube
               <span className="sr-only"> (s&apos;ouvre dans un nouvel onglet)</span>
             </a>
-          )}
+          </div>
+        )}
 
-          <p id="contact-info" className="text-sm text-muted sm:basis-full">
-            Le contact sera disponible une fois connecté.
-          </p>
-        </div>
+        <section className="mt-8 border-t border-white/10 pt-6">
+          <h2 className="text-lg font-bold">Contact</h2>
+          <div className="mt-3">
+            {/* Emplacement de même hauteur (44 px) pendant la lecture de la session. */}
+            <Suspense fallback={<div aria-hidden="true" className="h-11" />}>
+              <ContactSection
+                profileId={musician.id}
+                ownerId={musician.userId}
+                name={musician.name}
+              />
+            </Suspense>
+          </div>
+        </section>
       </article>
     </div>
   );

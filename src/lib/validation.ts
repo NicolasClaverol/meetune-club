@@ -163,3 +163,15 @@ export function validateProfile(values: ProfileValues, lists: ReferenceLists): P
     Object.entries(errors).filter(([, message]) => message !== undefined),
   ) as ProfileErrors;
 }
+
+// ---------------------------------------------------------------------------
+// Demande de contact
+// ---------------------------------------------------------------------------
+
+export const CONTACT_MIN = 10;
+export const CONTACT_MAX = 500;
+
+/** Message d'erreur, ou undefined si le message (déjà sans espaces autour) est valide. */
+export function validateContactMessage(message: string): string | undefined {
+  return checkText(message, CONTACT_MIN, CONTACT_MAX, "votre message");
+}
