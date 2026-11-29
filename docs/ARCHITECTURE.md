@@ -9,10 +9,10 @@ Document technique du projet (nom provisoire : Meetune Club). Il décrit les pag
 | `/` | Page d'accueil : accroche, recherche rapide, profils à la une | Public |
 | `/musiciens` | Exploration : cartes de musiciens + filtres (instrument, genre, ville, niveau, objectif) | Public |
 | `/musiciens/[id]` | Profil détaillé + bouton « Contacter » | Public (contact : connecté) |
-| `/inscription` | Création de compte | Public |
-| `/connexion` | Connexion | Public |
-| `/onboarding` | Création du profil en étapes (instruments → genres → ville et niveau → bio) | Connecté |
-| `/profil` | Édition de son propre profil | Connecté |
+| `/inscription` | Création de compte | Non connecté (sinon redirection vers `/profil`) |
+| `/connexion` | Connexion | Non connecté (sinon redirection vers `/profil`) |
+| `/onboarding` | Création du profil, sur une seule page (voir section 6) | Connecté, sans profil (sinon redirection vers `/profil`) |
+| `/profil` | Modification de son propre profil | Connecté, avec profil (sinon redirection vers `/onboarding`) |
 | `/messages` | Demandes de contact reçues et envoyées | Connecté |
 
 **Adresses des profils** : `[id]` est l'identifiant du profil en base (`Profile.id`), un cuid généré par Prisma (ex. `/musiciens/cmwe3dbih00016rtc2amzanr7`). Il est unique et ne se devine pas, mais il n'est pas lisible. Un identifiant inconnu affiche la page « introuvable ». Comme la page est envoyée en streaming (voir `loading.tsx`), le code HTTP reste 200 ; Next ajoute une balise `noindex` pour que les moteurs de recherche ne l'indexent pas.
@@ -96,20 +96,26 @@ src/
 │   ├── connexion/
 │   │   ├── page.tsx              # page de connexion
 │   │   └── actions.ts            # Server Action : appelle signIn d'Auth.js
+│   ├── onboarding/page.tsx       # création du profil
+│   ├── profil/page.tsx           # modification du profil
 │   ├── api/auth/[...nextauth]/route.ts   # route API d'Auth.js (session, déconnexion…)
-│   └── onboarding/ profil/ messages/     # à venir
+│   └── messages/                 # à venir
 ├── auth.ts                       # configuration d'Auth.js (Credentials, session JWT)
+├── proxy.ts                      # protection des pages, avant leur affichage (voir section 7)
 ├── components/
 │   ├── auth/                     # SignupForm, LoginForm
 │   ├── layout/                   # Header, AccountMenu (état connecté), Footer
 │   ├── musicians/                # MusicianCard, MusicianResults, FilterPanel
+│   ├── profile/                  # ProfileForm (création et modification)
 │   └── ui/                       # Avatar, Badge, FormField
 ├── generated/prisma/             # client Prisma généré (ignoré par Git)
 └── lib/
     ├── db.ts                     # client Prisma partagé
     ├── musicians.ts              # lecture des musiciens et traduction des filtres en requête Prisma
     ├── labels.ts                 # libellés affichés (niveaux, objectifs)
-    ├── validation.ts             # validation des formulaires (inscription)
+    ├── validation.ts             # validation des formulaires (inscription, profil)
+    ├── profile-actions.ts        # Server Action saveProfile (création et modification)
+    ├── session.ts                # requireUserId() : compte connecté ou redirection
     └── search-params.ts          # lecture des paramètres d'URL
 prisma/
 ├── schema.prisma                 # modèle de données
@@ -145,7 +151,27 @@ Les pages ne parlent jamais directement à Prisma : elles passent par `lib/music
 | **Contrainte d'unicité sur ContactRequest** | Empêche les doublons au niveau de la base, pas seulement dans l'interface. |
 | **Avatars à initiales colorées** | Pas d'hébergement d'images au départ ; l'upload de photo devient une amélioration future. |
 
-## 6. Direction visuelle
+## 6. Création et modification du profil
+
+| Choix | Pourquoi |
+|---|---|
+| **Un seul formulaire** (`ProfileForm`) pour `/onboarding` et `/profil` | Les deux pages ne diffèrent que par les valeurs de départ (vides ou celles du profil) et le texte du bouton. Moins de code, et un comportement identique. |
+| **Une seule Server Action** (`saveProfile`) avec `upsert` sur `userId` | `upsert` crée le profil s'il n'existe pas, sinon le met à jour. `userId` est `@unique` : un compte ne peut avoir qu'un profil. Après l'enregistrement, redirection vers la page publique du profil. |
+| **Couleur de l'avatar tirée au hasard**, à la création seulement | Teinte entre 0 et 359, écrite uniquement dans la partie « création » de l'`upsert` : elle ne change pas quand on modifie son profil. Saturation et luminosité fixes : le contraste reste bon quelle que soit la teinte. |
+| **Listes remplacées avec `set`** à la modification | `set` remplace les anciens liens (instruments, genres, objectifs) par les nouveaux : une case décochée disparaît du profil. `connect`, utilisé à la création, ne ferait qu'en ajouter. |
+| **Cases cochées vérifiées contre la base**, côté serveur | Le formulaire n'affiche que les valeurs des tables `Instrument`, `Genre` et `Goal`, mais on peut en envoyer d'autres en le trafiquant. Chaque valeur reçue est comparée aux listes lues en base ; un choix inconnu est refusé avec un message. |
+| **Lien YouTube vérifié avec `new URL()`** | Seuls `https://www.youtube.com/` et `https://youtu.be/` sont acceptés : on vérifie séparément le protocole (`https:`) et le nom exact du site. Un lien `javascript:` exécuterait du code dans le site au clic (attaque XSS) ; une simple comparaison de texte accepterait `https://www.youtube.com.pirate.fr`. |
+| **Valeurs renvoyées en cas d'erreur** | React vide le formulaire après chaque envoi : l'action renvoie toutes les valeurs saisies, cases cochées comprises, pour les réafficher avec les messages d'erreur. |
+
+## 7. Protection des pages
+
+| Choix | Pourquoi |
+|---|---|
+| **`proxy.ts` : première barrière** | S'exécute avant les pages, sur le serveur (Node.js). Lit la session dans le cookie JWT, sans requête en base. Redirige un visiteur non connecté de `/profil` et `/onboarding` vers `/connexion`, et un visiteur connecté de `/connexion` et `/inscription` vers `/profil`. La redirection a lieu avant l'affichage : vrai code HTTP 307, aucun contenu affiché par erreur. Le matcher exclut `_next/static`, `_next/image`, `api/auth` et les fichiers statiques. |
+| **`requireUserId()` dans chaque page protégée et chaque Server Action : deuxième barrière** | Une erreur dans le matcher suffirait à ouvrir une page ; et une Server Action est une adresse qu'on peut appeler directement, sans passer par la page. La vérification est donc refaite là où les données sont lues et modifiées. |
+| **L'identifiant vient toujours de la session, jamais du formulaire** | `saveProfile` utilise l'identifiant de la session (cookie chiffré et signé avec `AUTH_SECRET`). Si l'identifiant venait d'un champ du formulaire, n'importe qui pourrait modifier le profil d'un autre en changeant ce champ. |
+
+## 8. Direction visuelle
 
 - **Thème** : sombre, inspiré des plateformes musicales
 - **Fond** : `#0B0B12` (presque noir, légère teinte violette) ; cartes `#15151F`
@@ -155,7 +181,7 @@ Les pages ne parlent jamais directement à Prisma : elles passent par `lib/music
 - **Carte musicien** : avatar rond coloré, nom, ville, badges d'instruments, badges de genres, niveau, bouton « Voir le profil »
 - **Accessibilité** : contraste suffisant, focus visibles, boutons de taille tactile sur mobile
 
-## 7. Ordre de développement
+## 9. Ordre de développement
 
 1. Initialiser le projet, le dépôt Git et le README
 2. Composants d'interface avec `mock-data.ts` (accueil, cartes, filtres)
@@ -164,12 +190,12 @@ Les pages ne parlent jamais directement à Prisma : elles passent par `lib/music
    - fait : installation de Prisma, schéma et migration, client partagé, script de seed
    - fait : liste `/musiciens` et profil `/musiciens/[id]` lus depuis la base (suppression de `mock-data.ts`)
    - fait : inscription (validation, hachage bcryptjs), connexion avec Auth.js, connexion automatique après l'inscription, état connecté et déconnexion dans l'en-tête
-   - à faire : onboarding (création du profil), protection des pages réservées (`proxy.ts`), renvoi des utilisateurs connectés hors de `/connexion` et `/inscription`
+   - fait : création et modification du profil (`/onboarding`, `/profil`), protection des pages (`proxy.ts` et `requireUserId()`)
 5. Contact entre musiciens
 6. Finitions : gestion d'erreurs, états vides, responsive, README final, section « Mon activité »
 7. Vidéo de démonstration
 
-## 8. Améliorations futures
+## 10. Améliorations futures
 
 - Carte interactive des musiciens autour de soi
 - Extrait audio sur le profil

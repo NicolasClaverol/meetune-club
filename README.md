@@ -24,6 +24,8 @@ Une plateforme moderne avec des profils musiciens riches, une recherche par filt
 - Page de profil détaillé
 - Inscription par e-mail et mot de passe, avec messages d'erreur sous chaque champ
 - Connexion et déconnexion, connexion automatique après l'inscription
+- Créer et modifier son profil (nom, ville, niveau, présentation, instruments, genres, objectifs, lien YouTube facultatif)
+- Pages protégées : la création et la modification du profil sont réservées aux musiciens connectés
 - Interface responsive (mobile, tablette et ordinateur)
 
 ## Stack technique
