@@ -27,7 +27,20 @@ Une plateforme moderne avec des profils musiciens riches, une recherche par filt
 - Créer et modifier son profil (nom, ville, niveau, présentation, instruments, genres, objectifs, lien YouTube facultatif)
 - Prise de contact entre musiciens : demande avec un court message depuis un profil, réponse (accepter ou refuser) sur la page Messages, adresses e-mail échangées seulement après acceptation
 - Pages protégées : le profil et les messages sont réservés aux musiciens connectés
-- Interface responsive (mobile, tablette et ordinateur)
+- Page d'accueil : recherche par ville, présentation en trois étapes, aperçu de quelques profils
+- Page « introuvable » en français, messages d'erreur clairs et squelettes pendant les chargements
+- Interface responsive (mobile, tablette et ordinateur), vérifiée à 320, 375, 768 et 1280 px
+
+## Accessibilité
+
+Contrôles de base effectués (pas un audit complet) :
+
+- Lien « Aller au contenu » au premier appui sur Tab, pour sauter l'en-tête
+- Contour de focus violet visible sur tous les éléments au clavier
+- Contrastes mesurés selon les règles WCAG : au moins 4,5:1 pour les textes, 3:1 pour les bordures de champs et le contour de focus
+- Un seul titre principal par page, titres sans saut de niveau
+- Champs de formulaire avec libellé, messages d'erreur reliés au champ concerné
+- Zones cliquables d'au moins 44 px de haut, animations coupées si le système le demande
 
 ## Stack technique
 

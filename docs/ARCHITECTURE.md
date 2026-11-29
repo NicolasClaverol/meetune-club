@@ -6,7 +6,7 @@ Document technique du projet (nom provisoire : Meetune Club). Il décrit les pag
 
 | Route | Rôle | Accès |
 |---|---|---|
-| `/` | Page d'accueil : accroche, recherche rapide, profils à la une | Public |
+| `/` | Accueil : recherche par ville, « Comment ça marche », aperçu de 3 profils, boutons selon l'état connecté (voir section 9) | Public |
 | `/musiciens` | Exploration : cartes de musiciens + filtres (instrument, genre, ville, niveau, objectif) | Public |
 | `/musiciens/[id]` | Profil détaillé + bloc « Contact » (voir section 8) | Public (contact : connecté, avec profil) |
 | `/inscription` | Création de compte | Non connecté (sinon redirection vers `/profil`) |
@@ -14,6 +14,7 @@ Document technique du projet (nom provisoire : Meetune Club). Il décrit les pag
 | `/onboarding` | Création du profil, sur une seule page (voir section 6) | Connecté, sans profil (sinon redirection vers `/profil`) |
 | `/profil` | Modification de son propre profil | Connecté, avec profil (sinon redirection vers `/onboarding`) |
 | `/messages` | Demandes de contact reçues (Accepter / Refuser) et envoyées (statut) | Connecté, avec profil (sinon redirection vers `/onboarding`) |
+| toute autre adresse | Page « introuvable » en français (`not-found.tsx`) | Public |
 
 **Adresses des profils** : `[id]` est l'identifiant du profil en base (`Profile.id`), un cuid généré par Prisma (ex. `/musiciens/cmwe3dbih00016rtc2amzanr7`). Il est unique et ne se devine pas, mais il n'est pas lisible. Un identifiant inconnu affiche la page « introuvable ». Comme la page est envoyée en streaming (voir `loading.tsx`), le code HTTP reste 200 ; Next ajoute une balise `noindex` pour que les moteurs de recherche ne l'indexent pas.
 
@@ -82,8 +83,11 @@ Relations plusieurs-à-plusieurs (instruments, genres, objectifs) : un musicien 
 ```
 src/
 ├── app/
-│   ├── layout.tsx                # structure commune (Header, Footer, polices)
+│   ├── layout.tsx                # structure commune (Header, Footer, polices, lien d'évitement, modèle de titre)
 │   ├── page.tsx                  # accueil
+│   ├── not-found.tsx             # page « introuvable » (404) en français
+│   ├── icon.svg                  # favicon
+│   ├── globals.css               # thème (couleurs, polices), focus visible
 │   ├── musiciens/
 │   │   ├── page.tsx              # liste + filtres
 │   │   ├── error.tsx             # message si la base ne répond pas (liste et profil)
@@ -96,9 +100,9 @@ src/
 │   ├── connexion/
 │   │   ├── page.tsx              # page de connexion
 │   │   └── actions.ts            # Server Action : appelle signIn d'Auth.js
-│   ├── onboarding/page.tsx       # création du profil
-│   ├── profil/page.tsx           # modification du profil
-│   ├── messages/page.tsx         # demandes de contact reçues et envoyées
+│   ├── onboarding/               # création du profil (page.tsx, error.tsx)
+│   ├── profil/                   # modification du profil (page.tsx, error.tsx)
+│   ├── messages/                 # demandes de contact reçues et envoyées (page.tsx, error.tsx)
 │   └── api/auth/[...nextauth]/route.ts   # route API d'Auth.js (session, déconnexion…)
 ├── auth.ts                       # configuration d'Auth.js (Credentials, session JWT)
 ├── proxy.ts                      # protection des pages, avant leur affichage (voir section 7)
@@ -108,7 +112,7 @@ src/
 │   ├── layout/                   # Header, AccountMenu (liens et bouton selon l'état connecté), Footer
 │   ├── musicians/                # MusicianCard, MusicianResults, FilterPanel
 │   ├── profile/                  # ProfileForm (création et modification)
-│   └── ui/                       # Avatar, Badge, FormField
+│   └── ui/                       # Avatar, Badge, FormField, ErrorState, Skeleton
 ├── generated/prisma/             # client Prisma généré (ignoré par Git)
 └── lib/
     ├── db.ts                     # client Prisma partagé
@@ -188,7 +192,24 @@ Les pages ne parlent jamais directement à Prisma : elles passent par `lib/music
 | **E-mails seulement sur `/messages`, seulement après acceptation** | Aucune adresse n'apparaît sur une page publique. Une fois la demande acceptée, chacun voit l'e-mail de l'autre (lien `mailto:`) : l'expéditeur a été prévenu en écrivant, le destinataire a accepté. Une requête à part ne lit l'e-mail que pour les demandes `ACCEPTED` : pour une demande en attente ou refusée, l'adresse n'est même pas lue en base. |
 | **`getSessionUser()` avec `cache()`** | Les deux parties de l'en-tête et la page lisent la session : `cache()` (de React) fait qu'elle n'est déchiffrée qu'une fois par visite. |
 
-## 9. Direction visuelle
+## 9. Finitions
+
+| Choix | Pourquoi |
+|---|---|
+| **Accueil : recherche par ville en formulaire GET** | Le champ « Votre ville » (`name="ville"`) envoie vers `/musiciens?ville=…` : le navigateur construit l'adresse lui-même, comme pour les filtres. Pas de JavaScript ni de code serveur. |
+| **Accueil : aperçu et boutons dans des `Suspense`** | L'aperçu (3 profils par ordre alphabétique, `getMusicianPreview`) lit la base, et les boutons (« Créer mon profil » ou « Mon profil ») lisent la session : chacun est dans un `Suspense`, le reste de l'accueil s'affiche tout de suite. Si la base ne répond pas, seul l'aperçu est remplacé par un message. `Profile` n'a pas de date de création : sans migration, pas de « derniers inscrits ». |
+| **Page 404 en français** (`not-found.tsx`) | Affichée pour toute adresse inconnue (vrai code HTTP 404) et quand une page appelle `notFound()`. Pour un profil inconnu, la page est déjà envoyée en streaming : le code reste 200, et Next ajoute `noindex` dans les deux cas. |
+| **`ErrorState`** partagé par les `error.tsx` | Un seul bloc d'erreur (titre, message, « Réessayer » avec `retry()`, retour à l'accueil) pour `/musiciens`, `/profil`, `/onboarding` et `/messages`. Le détail technique reste dans les journaux du serveur. |
+| **`Skeleton`** dans les `Suspense` existants | Trois squelettes (grille de cartes, formulaire de profil, listes de demandes) de la taille du vrai contenu : la page ne « saute » pas. Gardés dans les `Suspense` des pages plutôt qu'en `loading.tsx`, pour que le titre de la page s'affiche sans attendre. `role="status"` et un texte annoncent le chargement aux lecteurs d'écran ; l'animation est coupée si le visiteur l'a demandé (`motion-safe`). |
+| **Modèle de titre** | `title: { default: "Meetune Club", template: "%s · Meetune Club" }` dans le layout : chaque page ne déclare que son nom (« Connexion », « Messages »…). Une description par page. |
+| **`noindex` sur les pages privées** | `/profil`, `/onboarding` et `/messages` déclarent `robots: { index: false }` : propres à chaque musicien, elles n'ont pas à apparaître dans un moteur de recherche. |
+| **Favicon `icon.svg`** | Un « M » tracé (sans police) sur le violet du thème, détecté par Next grâce au nom du fichier. |
+| **Lien d'évitement « Aller au contenu »** | Premier élément atteint avec Tab, invisible jusque-là : il permet de sauter l'en-tête au clavier ou au lecteur d'écran. Il mène à `<main id="contenu">`. |
+| **Contrastes mesurés** | Calculés avec la formule WCAG pour chaque couleur du thème : textes de 5,8:1 à 17,9:1 (minimum 4,5:1), contour de focus violet 4,3:1 à 4,6:1 (minimum 3:1). |
+| **Bordures de champs** (`--color-field`, classe `border-field`) | Les bordures `white/10` (1,3:1) ne permettaient pas de repérer les champs. Blanc à 40 % : 3,8:1, au-dessus des 3:1 exigés pour un élément d'interface (critère 1.4.11). Une seule variable dans le thème, utilisée par tous les champs. Les boutons secondaires passent à une bordure violette pleine (4,6:1). |
+| **Titres dans l'ordre** | Un seul `h1` par page, sans saut de niveau. `MusicianCard` accepte un `headingLevel` (`h2` sur `/musiciens`, `h3` sous un titre de section sur l'accueil). Vérifié par un script sur les pages publiques, à 320, 375, 768 et 1280 px. |
+
+## 10. Direction visuelle
 
 - **Thème** : sombre, inspiré des plateformes musicales
 - **Fond** : `#0B0B12` (presque noir, légère teinte violette) ; cartes `#15151F`
@@ -198,7 +219,7 @@ Les pages ne parlent jamais directement à Prisma : elles passent par `lib/music
 - **Carte musicien** : avatar rond coloré, nom, ville, badges d'instruments, badges de genres, niveau, bouton « Voir le profil »
 - **Accessibilité** : contraste suffisant, focus visibles, boutons de taille tactile sur mobile
 
-## 10. Ordre de développement
+## 11. Ordre de développement
 
 1. Initialiser le projet, le dépôt Git et le README
 2. Composants d'interface avec `mock-data.ts` (accueil, cartes, filtres)
@@ -211,9 +232,11 @@ Les pages ne parlent jamais directement à Prisma : elles passent par `lib/music
 5. Contact entre musiciens
    - fait : envoi d'une demande depuis le profil public, page `/messages` (reçues et envoyées), acceptation et refus, e-mails révélés après acceptation, en-tête réorganisé sur mobile
 6. Finitions : gestion d'erreurs, états vides, responsive, README final, section « Mon activité »
+   - fait : page d'accueil, page 404, états d'erreur et squelettes de chargement, métadonnées, accessibilité de base, contrôle responsive
+   - à faire : README final, section « Mon activité »
 7. Vidéo de démonstration
 
-## 11. Améliorations futures
+## 12. Améliorations futures
 
 - Carte interactive des musiciens autour de soi
 - Extrait audio sur le profil
@@ -228,3 +251,4 @@ Les pages ne parlent jamais directement à Prisma : elles passent par `lib/music
 - Adresses de profil lisibles (`/musiciens/lea-fontaine`), avec un champ `slug` unique
 - Mot de passe oublié (lien de réinitialisation par e-mail)
 - Suppression de son compte
+- Date de création des profils (migration), pour montrer les derniers inscrits sur l'accueil
