@@ -1,5 +1,6 @@
 // Lecture des musiciens dans la base. Les pages ne parlent pas à Prisma
 // directement : elles passent par les fonctions de ce fichier.
+import { cache } from "react";
 import type { Prisma } from "@/generated/prisma/client";
 import type { Level } from "@/generated/prisma/enums";
 import { prisma } from "@/lib/db";
@@ -77,3 +78,11 @@ export async function getFilterOptions() {
     genres: genres.map((genre) => genre.name),
   };
 }
+
+// Un seul profil, ou null si l'identifiant n'existe pas.
+// cache() (de React) mémorise le résultat le temps d'une visite : la page de
+// profil appelle cette fonction deux fois (pour le titre de l'onglet dans
+// generateMetadata, puis pour le contenu), mais la base n'est interrogée qu'une fois.
+export const getMusicianById = cache(async (id: string): Promise<Musician | null> => {
+  return prisma.profile.findUnique({ where: { id }, include: musicianInclude });
+});

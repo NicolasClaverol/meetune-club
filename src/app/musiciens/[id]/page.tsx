@@ -3,35 +3,38 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import Avatar from "@/components/ui/Avatar";
 import Badge from "@/components/ui/Badge";
-import { getMusicianById, GOAL_LABELS, LEVEL_LABELS, musicians } from "@/lib/mock-data";
+import { GOAL_LABELS, LEVEL_LABELS } from "@/lib/labels";
+import { getMusicianById } from "@/lib/musicians";
 
-// Liste des identifiants connus au moment du build : Next génère à l'avance
-// une page HTML par musicien. Un identifiant absent de cette liste
-// (ex. /musiciens/999) est calculé à la visite et aboutit à notFound().
-export function generateStaticParams() {
-  return musicians.map((musician) => ({ id: musician.id }));
-}
+// Pas de generateStaticParams : les profils sont lus dans la base à chaque
+// visite. Un profil créé après la mise en ligne s'affiche donc tout de suite,
+// et le build n'a pas besoin d'accéder à la base. Pendant la requête, Next
+// affiche le squelette de loading.tsx.
 
-// Titre d'onglet propre à chaque profil : « Léa Fontaine (Chant, Guitare) — Meetune Club ».
+// Titre d'onglet propre à chaque profil : « Léa Fontaine (Guitare, Chant) — Meetune Club ».
 export async function generateMetadata({
   params,
 }: PageProps<"/musiciens/[id]">): Promise<Metadata> {
   const { id } = await params;
-  const musician = getMusicianById(id);
+  const musician = await getMusicianById(id);
   if (!musician) return {};
 
   return {
-    title: `${musician.name} (${musician.instruments.join(", ")}) — Meetune Club`,
+    title: `${musician.name} (${musician.instruments.map(({ name }) => name).join(", ")}) — Meetune Club`,
     description: musician.bio,
   };
 }
 
 export default async function MusicianProfilePage({ params }: PageProps<"/musiciens/[id]">) {
   const { id } = await params;
-  const musician = getMusicianById(id);
+  const musician = await getMusicianById(id);
 
-  // Identifiant inconnu : on arrête le rendu et Next affiche sa page « introuvable »
-  // (code HTTP 404), au lieu de planter plus bas sur musician.name.
+  // Identifiant inconnu (findUnique renvoie null) : on arrête le rendu et Next
+  // affiche sa page « introuvable », au lieu de planter plus bas sur
+  // musician.name. C'est aussi le cas des anciennes adresses /musiciens/1.
+  // Comme loading.tsx a déjà été envoyé au navigateur, le code HTTP reste 200 :
+  // Next ajoute alors <meta name="robots" content="noindex"> pour que les
+  // moteurs de recherche n'indexent pas cette page.
   if (!musician) notFound();
 
   return (
@@ -59,9 +62,9 @@ export default async function MusicianProfilePage({ params }: PageProps<"/musici
         <section className="mt-8">
           <h2 className="text-lg font-bold">Instruments</h2>
           <ul className="mt-3 flex flex-wrap gap-2">
-            {musician.instruments.map((instrument) => (
-              <li key={instrument}>
-                <Badge variant="primary">{instrument}</Badge>
+            {musician.instruments.map(({ name }) => (
+              <li key={name}>
+                <Badge variant="primary">{name}</Badge>
               </li>
             ))}
           </ul>
@@ -70,9 +73,9 @@ export default async function MusicianProfilePage({ params }: PageProps<"/musici
         <section className="mt-6">
           <h2 className="text-lg font-bold">Genres</h2>
           <ul className="mt-3 flex flex-wrap gap-2">
-            {musician.genres.map((genre) => (
-              <li key={genre}>
-                <Badge>{genre}</Badge>
+            {musician.genres.map(({ name }) => (
+              <li key={name}>
+                <Badge>{name}</Badge>
               </li>
             ))}
           </ul>
@@ -81,8 +84,10 @@ export default async function MusicianProfilePage({ params }: PageProps<"/musici
         <section className="mt-6">
           <h2 className="text-lg font-bold">Objectifs</h2>
           <ul className="mt-3 list-inside list-disc space-y-1 text-muted marker:text-primary">
-            {musician.goals.map((goal) => (
-              <li key={goal}>{GOAL_LABELS[goal]}</li>
+            {musician.goals.map(({ name }) => (
+              // Si un objectif de la base n'a pas encore de libellé dans labels.ts,
+              // on affiche son nom brut plutôt qu'une ligne vide.
+              <li key={name}>{GOAL_LABELS[name] ?? name}</li>
             ))}
           </ul>
         </section>
@@ -104,9 +109,9 @@ export default async function MusicianProfilePage({ params }: PageProps<"/musici
           </button>
 
           {/* Affiché seulement si le profil a un lien YouTube (champ facultatif). */}
-          {musician.youtube && (
+          {musician.youtubeUrl && (
             <a
-              href={musician.youtube}
+              href={musician.youtubeUrl}
               target="_blank"
               // noopener : la page YouTube ne peut pas contrôler notre onglet.
               rel="noopener noreferrer"
