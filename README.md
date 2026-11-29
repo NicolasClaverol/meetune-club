@@ -54,6 +54,10 @@ _À compléter au fil du développement : pourquoi chaque technologie, organisat
 
 _À compléter._
 
+## Limites connues
+
+- Filtre par ville : les majuscules sont ignorées, mais pas les accents (« beziers » ne trouve pas « Béziers »).
+
 ## Améliorations futures
 
 - Carte interactive des musiciens autour de soi

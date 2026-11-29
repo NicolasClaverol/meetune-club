@@ -18,35 +18,6 @@ export interface Musician {
   youtube?: string;
 }
 
-export const INSTRUMENTS = [
-  "Guitare",
-  "Basse",
-  "Batterie",
-  "Chant",
-  "Piano / Clavier",
-  "Violon",
-  "Saxophone",
-  "Trompette",
-  "Flûte",
-  "Percussions",
-  "DJ / Machines",
-] as const;
-
-export const GENRES = [
-  "Rock",
-  "Metal",
-  "Pop",
-  "Jazz",
-  "Blues",
-  "Funk",
-  "Reggae",
-  "Hip-hop",
-  "Électro",
-  "Folk",
-  "Chanson française",
-  "Classique",
-] as const;
-
 export const LEVEL_LABELS: Record<Level, string> = {
   debutant: "Débutant",
   intermediaire: "Intermédiaire",
@@ -284,42 +255,6 @@ export const musicians: Musician[] = [
     hue: 350,
   },
 ];
-
-export interface MusicianFilters {
-  q?: string;
-  instrument?: string;
-  genre?: string;
-  city?: string;
-  level?: Level;
-  goal?: Goal;
-}
-
-const normalize = (value: string) =>
-  value
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "");
-
-/** Filtre la liste selon les critères choisis (tous sont facultatifs). */
-export function filterMusicians(
-  list: Musician[],
-  filters: MusicianFilters,
-): Musician[] {
-  const q = filters.q ? normalize(filters.q) : "";
-  const city = filters.city ? normalize(filters.city) : "";
-
-  return list.filter((m) => {
-    if (filters.instrument && !m.instruments.includes(filters.instrument)) {
-      return false;
-    }
-    if (filters.genre && !m.genres.includes(filters.genre)) return false;
-    if (filters.level && m.level !== filters.level) return false;
-    if (filters.goal && !m.goals.includes(filters.goal)) return false;
-    if (city && !normalize(m.city).includes(city)) return false;
-    if (q && !normalize(`${m.name} ${m.bio}`).includes(q)) return false;
-    return true;
-  });
-}
 
 /** Initiales pour l'avatar : "Léa Fontaine" -> "LF". */
 export function getInitials(name: string): string {

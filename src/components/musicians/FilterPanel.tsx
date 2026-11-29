@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { GENRES, GOAL_LABELS, INSTRUMENTS, LEVEL_LABELS } from "@/lib/mock-data";
+import { GOAL_LABELS, LEVEL_LABELS } from "@/lib/labels";
+import { getFilterOptions } from "@/lib/musicians";
 import { first, type SearchParams } from "@/lib/search-params";
 
 interface FilterPanelProps {
@@ -12,10 +13,14 @@ interface Option {
 }
 
 // Instruments et genres : la valeur et le libellé sont identiques.
-const instrumentOptions = INSTRUMENTS.map((name) => ({ value: name, label: name }));
-const genreOptions = GENRES.map((name) => ({ value: name, label: name }));
-// Niveaux et objectifs : la clé (ex. "confirme") va dans l'URL, le libellé (« Confirmé ») à l'écran.
-const levelOptions = Object.entries(LEVEL_LABELS).map(([value, label]) => ({ value, label }));
+const toOptions = (names: string[]) => names.map((name) => ({ value: name, label: name }));
+// Niveaux et objectifs : la clé va dans l'URL, le libellé (« Confirmé ») à l'écran.
+// Le niveau passe en minuscules (CONFIRME devient "confirme") pour une URL plus lisible ;
+// MusicianResults fait la conversion inverse.
+const levelOptions = Object.entries(LEVEL_LABELS).map(([value, label]) => ({
+  value: value.toLowerCase(),
+  label,
+}));
 const goalOptions = Object.entries(GOAL_LABELS).map(([value, label]) => ({ value, label }));
 
 const fieldClasses =
@@ -54,12 +59,19 @@ function SelectField({ name, label, allLabel, options, defaultValue }: SelectFie
 }
 
 export default async function FilterPanel({ searchParams }: FilterPanelProps) {
-  const params = await searchParams;
+  // Les listes d'instruments et de genres viennent de la base : un instrument
+  // ajouté dans la table Instrument apparaît ici sans toucher au code.
+  // Les deux attentes sont lancées ensemble pour ne pas les faire l'une après l'autre.
+  const [params, { instruments, genres }] = await Promise.all([
+    searchParams,
+    getFilterOptions(),
+  ]);
   // Valeurs actuelles de l'URL, pour pré-remplir le formulaire ("" = aucun filtre).
   const instrument = first(params.instrument) ?? "";
   const genre = first(params.genre) ?? "";
   const ville = first(params.ville) ?? "";
-  const niveau = first(params.niveau) ?? "";
+  // En minuscules, comme les valeurs des options (?niveau=CONFIRME est aussi accepté).
+  const niveau = first(params.niveau)?.toLowerCase() ?? "";
   const objectif = first(params.objectif) ?? "";
 
   return (
@@ -88,14 +100,14 @@ export default async function FilterPanel({ searchParams }: FilterPanelProps) {
           name="instrument"
           label="Instrument"
           allLabel="Tous les instruments"
-          options={instrumentOptions}
+          options={toOptions(instruments)}
           defaultValue={instrument}
         />
         <SelectField
           name="genre"
           label="Genre"
           allLabel="Tous les genres"
-          options={genreOptions}
+          options={toOptions(genres)}
           defaultValue={genre}
         />
 

@@ -1,7 +1,8 @@
 import Link from "next/link";
 import Avatar from "@/components/ui/Avatar";
 import Badge from "@/components/ui/Badge";
-import { LEVEL_LABELS, type Musician } from "@/lib/mock-data";
+import { LEVEL_LABELS } from "@/lib/labels";
+import type { Musician } from "@/lib/musicians";
 
 interface MusicianCardProps {
   musician: Musician;
@@ -21,17 +22,18 @@ export default function MusicianCard({ musician }: MusicianCardProps) {
       </div>
 
       <ul className="flex flex-wrap gap-2" aria-label="Instruments">
-        {musician.instruments.map((instrument) => (
-          <li key={instrument}>
-            <Badge variant="primary">{instrument}</Badge>
+        {/* Chaque instrument est un objet { name } venu de la base (voir musicianInclude). */}
+        {musician.instruments.map(({ name }) => (
+          <li key={name}>
+            <Badge variant="primary">{name}</Badge>
           </li>
         ))}
       </ul>
 
       <ul className="flex flex-wrap gap-2" aria-label="Genres">
-        {musician.genres.map((genre) => (
-          <li key={genre}>
-            <Badge>{genre}</Badge>
+        {musician.genres.map(({ name }) => (
+          <li key={name}>
+            <Badge>{name}</Badge>
           </li>
         ))}
       </ul>
