@@ -14,7 +14,7 @@ import { getMusicianById } from "@/lib/musicians";
 // et le build n'a pas besoin d'accéder à la base. Pendant la requête, Next
 // affiche le squelette de loading.tsx.
 
-// Titre d'onglet propre à chaque profil : « Léa Fontaine (Guitare, Chant) · Meetune Club »
+// Titre d'onglet propre à chaque profil : « Larisa Stuparr (Chant) · Meetune Club »
 // (la fin vient du modèle de titre défini dans layout.tsx).
 export async function generateMetadata({
   params,

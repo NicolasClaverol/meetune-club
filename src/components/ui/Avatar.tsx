@@ -6,7 +6,7 @@ interface AvatarProps {
   size?: "md" | "lg";
 }
 
-/** Initiales pour l'avatar : "Léa Fontaine" -> "LF". */
+/** Initiales pour l'avatar : "Larisa Stuparr" -> "LS". */
 function getInitials(name: string): string {
   return name
     .split(" ")
