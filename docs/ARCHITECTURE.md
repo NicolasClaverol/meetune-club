@@ -90,19 +90,27 @@ src/
 │   │   └── [id]/
 │   │       ├── page.tsx          # profil détaillé
 │   │       └── loading.tsx       # squelette pendant la lecture du profil
-│   ├── inscription/ connexion/ onboarding/ profil/ messages/   # à venir
-│   └── api/                      # à venir : routes API (auth, contact)
+│   ├── inscription/
+│   │   ├── page.tsx              # page d'inscription
+│   │   └── actions.ts            # Server Action : validation, hachage, création du compte, connexion
+│   ├── connexion/
+│   │   ├── page.tsx              # page de connexion
+│   │   └── actions.ts            # Server Action : appelle signIn d'Auth.js
+│   ├── api/auth/[...nextauth]/route.ts   # route API d'Auth.js (session, déconnexion…)
+│   └── onboarding/ profil/ messages/     # à venir
+├── auth.ts                       # configuration d'Auth.js (Credentials, session JWT)
 ├── components/
-│   ├── layout/                   # Header, Footer
+│   ├── auth/                     # SignupForm, LoginForm
+│   ├── layout/                   # Header, AccountMenu (état connecté), Footer
 │   ├── musicians/                # MusicianCard, MusicianResults, FilterPanel
-│   └── ui/                       # Avatar, Badge
+│   └── ui/                       # Avatar, Badge, FormField
 ├── generated/prisma/             # client Prisma généré (ignoré par Git)
 └── lib/
     ├── db.ts                     # client Prisma partagé
     ├── musicians.ts              # lecture des musiciens et traduction des filtres en requête Prisma
     ├── labels.ts                 # libellés affichés (niveaux, objectifs)
-    ├── search-params.ts          # lecture des paramètres d'URL
-    └── auth.ts                   # à venir : configuration NextAuth
+    ├── validation.ts             # validation des formulaires (inscription)
+    └── search-params.ts          # lecture des paramètres d'URL
 prisma/
 ├── schema.prisma                 # modèle de données
 ├── migrations/                   # historique des changements de la base
@@ -126,7 +134,14 @@ Les pages ne parlent jamais directement à Prisma : elles passent par `lib/music
 | **Lecture à chaque visite** (pas de pages pré-générées) | Un profil créé après la mise en ligne s'affiche tout de suite, et le build n'a pas besoin d'accéder à la base. `loading.tsx` affiche un squelette pendant la requête. |
 | **Libellés dans le code** (`labels.ts`) | La base stocke des valeurs courtes et stables (`CONFIRME`, `jam`) ; le texte affiché (« Confirmé », « Jam sessions ») relève de l'interface. |
 | **Prisma + PostgreSQL** | Schéma lisible, types générés, relations claires. Hébergement gratuit possible (Supabase ou Neon). |
-| **NextAuth** | Solution d'authentification éprouvée, évite de gérer soi-même les sessions. |
+| **Auth.js (NextAuth v5), version bêta épinglée** (`5.0.0-beta.32`, sans `^`) | Comparé à NextAuth v4 (stable mais pensé pour l'ancien routeur `pages/`) et à Better Auth (très actif, mais qui impose ses propres tables et aurait demandé une migration du schéma et des mots de passe). La v5 réutilise tels quels la table `User` et les mots de passe hachés, et `signIn()` s'appelle depuis une Server Action. Risque assumé : c'est une bêta, maintenue depuis septembre 2025 par l'équipe de Better Auth pour les seuls correctifs de sécurité ; la version exacte est épinglée pour éviter tout changement d'API, et la migration vers Better Auth est prévue en amélioration future. |
+| **Connexion par e-mail et mot de passe** (fournisseur Credentials) | Pas de dépendance à Google ou GitHub. `authorize()` compare le mot de passe avec bcrypt ; si l'e-mail est inconnu, il compare quand même avec un faux hash, pour que le temps de réponse ne révèle pas quels e-mails sont inscrits. Un seul message d'erreur : « E-mail ou mot de passe incorrect ». |
+| **Session JWT** (cookie chiffré avec `AUTH_SECRET`) | Seul mode accepté par Auth.js avec Credentials. Aucune table `Session`, aucune requête en base pour savoir qui est connecté. Limite : une session ne peut pas être fermée à distance avant son expiration (30 jours). |
+| **bcryptjs** (et non `bcrypt`) | Hachage des mots de passe (coût 12, sel aléatoire). Écrit en JavaScript pur, sans dépendance ni compilation : pas de problème de build sur Vercel, contrairement au module natif `bcrypt`. Un peu plus lent, sans effet perceptible. Mot de passe limité à 72 octets, la limite de bcrypt. |
+| **Validation à la main** (`lib/validation.ts`) | Trois champs à l'inscription : quelques `if` suffisent, sans paquet en plus (Zod). Validation refaite côté serveur, car celle du navigateur se contourne. Question à reposer pour l'onboarding, qui a plus de champs. |
+| **Server Actions + `useActionState`** | Le formulaire appelle une fonction serveur sans route API à écrire ; les erreurs reviennent sous chaque champ, et le formulaire fonctionne aussi sans JavaScript. |
+| **Doublon d'e-mail géré par la base** | La contrainte `@unique` refuse un deuxième compte avec le même e-mail (erreur Prisma `P2002`), même si deux inscriptions arrivent en même temps. |
+| **Déconnexion par formulaire** (POST), pas par lien | Un lien pourrait être déclenché à notre insu par une autre page ; une Server Action est protégée contre ça. |
 | **Contrainte d'unicité sur ContactRequest** | Empêche les doublons au niveau de la base, pas seulement dans l'interface. |
 | **Avatars à initiales colorées** | Pas d'hébergement d'images au départ ; l'upload de photo devient une amélioration future. |
 
@@ -148,7 +163,8 @@ Les pages ne parlent jamais directement à Prisma : elles passent par `lib/music
 4. Base de données, authentification, onboarding
    - fait : installation de Prisma, schéma et migration, client partagé, script de seed
    - fait : liste `/musiciens` et profil `/musiciens/[id]` lus depuis la base (suppression de `mock-data.ts`)
-   - à faire : authentification (NextAuth), inscription, connexion, onboarding
+   - fait : inscription (validation, hachage bcryptjs), connexion avec Auth.js, connexion automatique après l'inscription, état connecté et déconnexion dans l'en-tête
+   - à faire : onboarding (création du profil), protection des pages réservées (`proxy.ts`), renvoi des utilisateurs connectés hors de `/connexion` et `/inscription`
 5. Contact entre musiciens
 6. Finitions : gestion d'erreurs, états vides, responsive, README final, section « Mon activité »
 7. Vidéo de démonstration
@@ -158,6 +174,7 @@ Les pages ne parlent jamais directement à Prisma : elles passent par `lib/music
 - Carte interactive des musiciens autour de soi
 - Extrait audio sur le profil
 - Messagerie intégrée en temps réel
+- Migration de l'authentification vers Better Auth (projet activement développé), si Auth.js v5 ne sort pas de bêta
 - Notifications par e-mail
 - Photos de profil (Cloudinary)
 - Profils de groupes qui recrutent

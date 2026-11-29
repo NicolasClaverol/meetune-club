@@ -19,12 +19,12 @@ Une plateforme moderne avec des profils musiciens riches, une recherche par filt
 
 ## Fonctionnalités
 
-- [ ] Inscription et connexion
-- [ ] Création et édition de son profil (instruments, genres, ville, niveau, bio)
-- [ ] Exploration des profils sous forme de cartes
-- [ ] Recherche avec filtres (instrument, genre, ville, niveau)
-- [ ] Prise de contact entre musiciens
-- [ ] Interface responsive (mobile et ordinateur)
+- Exploration des profils de musiciens sous forme de cartes
+- Recherche avec filtres combinables (instrument, genre, ville, niveau, objectif), partageable par l'adresse de la page
+- Page de profil détaillé
+- Inscription par e-mail et mot de passe, avec messages d'erreur sous chaque champ
+- Connexion et déconnexion, connexion automatique après l'inscription
+- Interface responsive (mobile, tablette et ordinateur)
 
 ## Stack technique
 
@@ -32,8 +32,8 @@ Une plateforme moderne avec des profils musiciens riches, une recherche par filt
 |---|---|
 | Next.js | Framework (App Router) |
 | Tailwind CSS | Mise en forme |
-| _À compléter_ | Base de données |
-| _À compléter_ | Authentification |
+| Prisma + PostgreSQL (Neon) | Base de données |
+| Auth.js (NextAuth v5) + bcryptjs | Authentification et hachage des mots de passe |
 
 ## Installation et lancement
 
@@ -57,6 +57,7 @@ _À compléter._
 ## Limites connues
 
 - Filtre par ville : les majuscules sont ignorées, mais pas les accents (« beziers » ne trouve pas « Béziers »).
+- Session JWT non révocable : une session ouverte reste valable jusqu'à son expiration (30 jours) ; on ne peut pas la fermer à distance, par exemple après un vol de mot de passe.
 
 ## Améliorations futures
 
@@ -66,6 +67,7 @@ _À compléter._
 - Notifications par e-mail
 - Recherche libre par mot-clé dans le nom et la présentation des musiciens
 - Recherche de ville insensible aux accents (extension PostgreSQL `unaccent`)
+- Migration de l'authentification vers Better Auth : Auth.js v5 est encore en bêta et ne reçoit plus que des correctifs de sécurité
 - Vrai code HTTP 404 pour un profil introuvable : aujourd'hui la page « introuvable » s'affiche bien, mais avec un code 200, car la page est envoyée en streaming
 
 ## Mon activité
