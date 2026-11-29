@@ -79,11 +79,11 @@ export async function signup(_previous: SignupState, formData: FormData): Promis
   // 4. Connexion automatique : le musicien vient de choisir son mot de passe,
   //    inutile de le lui redemander. signIn passe par authorize() (src/auth.ts),
   //    exactement comme une connexion normale, puis pose le cookie de session.
-  //    Provisoire : /musiciens, en attendant la page /onboarding (étape 4.6).
+  //    Direction /onboarding : le nouveau musicien crée tout de suite son profil.
   //    Cet appel est volontairement HORS du try ci-dessus : en cas de succès,
   //    signIn LANCE une redirection, qui ne doit pas être attrapée par ce catch.
   try {
-    await signIn("credentials", { email, password, redirectTo: "/musiciens" });
+    await signIn("credentials", { email, password, redirectTo: "/onboarding" });
   } catch (error) {
     // Cas rare (base injoignable entre la création et la connexion) : le compte
     // existe bien, on envoie donc le musicien se connecter lui-même.

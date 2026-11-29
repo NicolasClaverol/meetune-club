@@ -1,0 +1,42 @@
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import ProfileForm from "@/components/profile/ProfileForm";
+import { getReferenceLists } from "@/lib/musicians";
+import { requireUserId } from "@/lib/session";
+import { EMPTY_PROFILE } from "@/lib/validation";
+
+export const metadata: Metadata = {
+  title: "Créer mon profil · Meetune Club",
+};
+
+// Partie qui dépend du visiteur (session) et de la base (listes) : affichée
+// dans un Suspense, pendant que le titre de la page s'affiche tout de suite.
+async function OnboardingForm() {
+  // Page réservée : sans compte connecté, requireUserId redirige vers /connexion.
+  await requireUserId();
+  const lists = await getReferenceLists();
+  return <ProfileForm lists={lists} initialValues={EMPTY_PROFILE} submitLabel="Créer mon profil" />;
+}
+
+export default function OnboardingPage() {
+  return (
+    <section className="mx-auto max-w-2xl px-4 py-10">
+      <h1 className="text-3xl font-bold sm:text-4xl">Créez votre profil</h1>
+      <p className="mt-2 text-muted">
+        Ces informations seront visibles par les autres musiciens. Vous pourrez les modifier plus tard.
+      </p>
+
+      <div className="mt-8">
+        <Suspense
+          fallback={
+            <p role="status" className="text-muted">
+              Chargement du formulaire…
+            </p>
+          }
+        >
+          <OnboardingForm />
+        </Suspense>
+      </div>
+    </section>
+  );
+}

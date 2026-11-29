@@ -2,6 +2,9 @@
 // Ces fonctions sont « pures » : elles reçoivent des valeurs et renvoient des
 // erreurs, sans toucher à la base. Elles sont donc faciles à lire et à tester.
 
+import { Level } from "@/generated/prisma/enums";
+import type { ReferenceLists } from "@/lib/musicians";
+
 // Limites du mot de passe.
 // - 8 caractères minimum : en dessous, un mot de passe se devine trop vite.
 // - 72 maximum : bcrypt ne prend en compte que les 72 premiers octets. Au-delà,
@@ -51,4 +54,112 @@ export function validateSignup(email: string, password: string, confirm: string)
   }
 
   return errors;
+}
+
+// ---------------------------------------------------------------------------
+// Profil de musicien (création et modification)
+// ---------------------------------------------------------------------------
+
+export const NAME_MAX = 60;
+export const CITY_MAX = 60;
+export const BIO_MIN = 20;
+export const BIO_MAX = 1000;
+
+/** Valeurs du formulaire de profil, telles que saisies (textes et listes de noms). */
+export interface ProfileValues {
+  name: string;
+  city: string;
+  level: string;
+  bio: string;
+  youtubeUrl: string;
+  instruments: string[];
+  genres: string[];
+  goals: string[];
+}
+
+/** Formulaire vide, pour la création du profil. */
+export const EMPTY_PROFILE: ProfileValues = {
+  name: "",
+  city: "",
+  level: "",
+  bio: "",
+  youtubeUrl: "",
+  instruments: [],
+  genres: [],
+  goals: [],
+};
+
+export type ProfileErrors = Partial<Record<keyof ProfileValues, string>>;
+
+/**
+ * Lien YouTube accepté seulement s'il commence par https://www.youtube.com/
+ * ou https://youtu.be/.
+ *
+ * Pourquoi c'est important : ce lien est affiché sur le profil public dans un
+ * <a href>. Un lien « javascript:alert(document.cookie) » ne mène nulle part :
+ * il EXÉCUTE du code dans notre site quand un visiteur clique dessus (attaque
+ * XSS). Ce code pourrait agir au nom du visiteur connecté. React bloque déjà
+ * ce type de lien, mais on ne laisse pas entrer en base une donnée dangereuse
+ * en comptant sur une seule protection.
+ *
+ * Pourquoi new URL() plutôt qu'une comparaison de texte : value.startsWith(
+ * "https://www.youtube.com") accepterait « https://www.youtube.com.pirate.fr ».
+ * new URL() découpe l'adresse comme le ferait le navigateur : on vérifie
+ * séparément le protocole (https:) et le nom exact du site (hostname).
+ * « https://www.youtube.com@pirate.fr » est aussi refusé : son hostname est pirate.fr.
+ */
+export function isYoutubeUrl(value: string): boolean {
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return false; // pas une adresse du tout (ex. : « ma chaîne »)
+  }
+  return url.protocol === "https:" && (url.hostname === "www.youtube.com" || url.hostname === "youtu.be");
+}
+
+// Texte obligatoire, entre min et max caractères (espaces autour déjà retirés).
+function checkText(value: string, min: number, max: number, what: string): string | undefined {
+  if (!value) return `Indiquez ${what}.`;
+  if (value.length < min) return `${capitalize(what)} doit contenir au moins ${min} caractères.`;
+  if (value.length > max) return `${capitalize(what)} ne doit pas dépasser ${max} caractères.`;
+  return undefined;
+}
+
+// Liste de cases à cocher : au moins une, et seulement des valeurs connues.
+// Le formulaire n'affiche que des cases de la base, mais on peut envoyer
+// n'importe quel nom en le trafiquant : on vérifie donc chaque valeur.
+function checkChoices(chosen: string[], allowed: string[], what: string): string | undefined {
+  if (chosen.length === 0) return `Choisissez au moins ${what}.`;
+  if (chosen.some((value) => !allowed.includes(value))) return "Ce choix n'existe pas.";
+  return undefined;
+}
+
+const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+export function validateProfile(values: ProfileValues, lists: ReferenceLists): ProfileErrors {
+  const errors: ProfileErrors = {
+    name: checkText(values.name, 2, NAME_MAX, "votre nom"),
+    city: checkText(values.city, 2, CITY_MAX, "votre ville"),
+    bio: checkText(values.bio, BIO_MIN, BIO_MAX, "votre présentation"),
+    instruments: checkChoices(values.instruments, lists.instruments, "un instrument"),
+    genres: checkChoices(values.genres, lists.genres, "un genre"),
+    goals: checkChoices(values.goals, lists.goals, "un objectif"),
+  };
+
+  // Le niveau doit être une des valeurs de l'enum Prisma (DEBUTANT, CONFIRME…).
+  if (!Object.values<string>(Level).includes(values.level)) {
+    errors.level = "Choisissez votre niveau.";
+  }
+
+  // Champ facultatif : vérifié seulement s'il est rempli.
+  if (values.youtubeUrl && !isYoutubeUrl(values.youtubeUrl)) {
+    errors.youtubeUrl =
+      "Le lien doit commencer par https://www.youtube.com/ ou https://youtu.be/.";
+  }
+
+  // On retire les champs sans erreur (undefined) : un objet vide = formulaire valide.
+  return Object.fromEntries(
+    Object.entries(errors).filter(([, message]) => message !== undefined),
+  ) as ProfileErrors;
 }

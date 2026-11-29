@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { GOAL_LABELS, LEVEL_LABELS } from "@/lib/labels";
-import { getFilterOptions } from "@/lib/musicians";
+import { getReferenceLists } from "@/lib/musicians";
 import { first, type SearchParams } from "@/lib/search-params";
 
 interface FilterPanelProps {
@@ -14,14 +14,17 @@ interface Option {
 
 // Instruments et genres : la valeur et le libellé sont identiques.
 const toOptions = (names: string[]) => names.map((name) => ({ value: name, label: name }));
-// Niveaux et objectifs : la clé va dans l'URL, le libellé (« Confirmé ») à l'écran.
+// Objectifs : le nom en base (ex. "jam") va dans l'URL, le libellé (« Jam sessions »)
+// à l'écran. Sans libellé dans labels.ts, on affiche le nom brut.
+const toGoalOptions = (names: string[]) =>
+  names.map((name) => ({ value: name, label: GOAL_LABELS[name] ?? name }));
+// Niveaux : la clé va dans l'URL, le libellé (« Confirmé ») à l'écran.
 // Le niveau passe en minuscules (CONFIRME devient "confirme") pour une URL plus lisible ;
 // MusicianResults fait la conversion inverse.
 const levelOptions = Object.entries(LEVEL_LABELS).map(([value, label]) => ({
   value: value.toLowerCase(),
   label,
 }));
-const goalOptions = Object.entries(GOAL_LABELS).map(([value, label]) => ({ value, label }));
 
 const fieldClasses =
   "min-h-11 w-full rounded-lg border border-white/10 bg-background px-3 text-foreground";
@@ -59,12 +62,12 @@ function SelectField({ name, label, allLabel, options, defaultValue }: SelectFie
 }
 
 export default async function FilterPanel({ searchParams }: FilterPanelProps) {
-  // Les listes d'instruments et de genres viennent de la base : un instrument
+  // Les listes d'instruments, de genres et d'objectifs viennent de la base : un instrument
   // ajouté dans la table Instrument apparaît ici sans toucher au code.
   // Les deux attentes sont lancées ensemble pour ne pas les faire l'une après l'autre.
-  const [params, { instruments, genres }] = await Promise.all([
+  const [params, { instruments, genres, goals }] = await Promise.all([
     searchParams,
-    getFilterOptions(),
+    getReferenceLists(),
   ]);
   // Valeurs actuelles de l'URL, pour pré-remplir le formulaire ("" = aucun filtre).
   const instrument = first(params.instrument) ?? "";
@@ -136,7 +139,7 @@ export default async function FilterPanel({ searchParams }: FilterPanelProps) {
           name="objectif"
           label="Objectif"
           allLabel="Tous les objectifs"
-          options={goalOptions}
+          options={toGoalOptions(goals)}
           defaultValue={objectif}
         />
 

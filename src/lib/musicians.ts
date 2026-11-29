@@ -64,18 +64,26 @@ export async function getMusicians(filters: MusicianFilters): Promise<Musician[]
   });
 }
 
-/** Noms des instruments et des genres, pour remplir les listes des filtres. */
-export async function getFilterOptions() {
-  // Les deux requêtes sont indépendantes : Promise.all les lance en même
-  // temps au lieu d'attendre la fin de la première pour lancer la seconde.
-  const [instruments, genres] = await Promise.all([
+/** Listes de référence (instruments, genres, objectifs) : filtres et formulaire de profil. */
+export interface ReferenceLists {
+  instruments: string[];
+  genres: string[];
+  goals: string[];
+}
+
+export async function getReferenceLists(): Promise<ReferenceLists> {
+  // Les trois requêtes sont indépendantes : Promise.all les lance en même
+  // temps au lieu d'attendre la fin de l'une pour lancer la suivante.
+  const [instruments, genres, goals] = await Promise.all([
     prisma.instrument.findMany({ select: { name: true }, ...byListOrder }),
     prisma.genre.findMany({ select: { name: true }, ...byListOrder }),
+    prisma.goal.findMany({ select: { name: true }, ...byListOrder }),
   ]);
 
   return {
-    instruments: instruments.map((instrument) => instrument.name),
-    genres: genres.map((genre) => genre.name),
+    instruments: instruments.map(({ name }) => name),
+    genres: genres.map(({ name }) => name),
+    goals: goals.map(({ name }) => name),
   };
 }
 

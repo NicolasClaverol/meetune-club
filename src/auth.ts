@@ -61,6 +61,17 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   // (30 jours par défaut).
   session: { strategy: "jwt" },
 
+  callbacks: {
+    // Par défaut, la session ne contient que le nom, l'e-mail et l'image.
+    // L'identifiant du compte est pourtant déjà dans le jeton : Auth.js l'y
+    // range sous le nom « sub » (subject, le « sujet » du jeton) à la connexion.
+    // On le recopie dans session.user.id pour savoir à qui appartient un profil.
+    session({ session, token }) {
+      if (token.sub) session.user.id = token.sub;
+      return session;
+    },
+  },
+
   // Nos propres pages à la place des pages par défaut d'Auth.js.
   pages: { signIn: "/connexion" },
 
