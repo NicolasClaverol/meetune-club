@@ -1,4 +1,5 @@
 import Link from "next/link";
+import RequestActions from "@/components/contact/RequestActions";
 import Avatar from "@/components/ui/Avatar";
 import Badge from "@/components/ui/Badge";
 import type { ContactRequestItem } from "@/lib/contacts";
@@ -8,6 +9,8 @@ import { REQUEST_STATUS_LABELS } from "@/lib/labels";
 const dateFormat = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long" });
 
 interface RequestListProps {
+  /** received : demandes reçues (avec Accepter / Refuser) ; sent : envoyées. */
+  kind: "received" | "sent";
   title: string;
   /** Texte affiché quand la liste est vide. */
   emptyText: string;
@@ -15,7 +18,7 @@ interface RequestListProps {
 }
 
 // Liste de demandes (reçues ou envoyées) : même affichage pour les deux.
-export default function RequestList({ title, emptyText, requests }: RequestListProps) {
+export default function RequestList({ kind, title, emptyText, requests }: RequestListProps) {
   return (
     <section>
       <h2 className="text-xl font-bold">
@@ -62,6 +65,27 @@ export default function RequestList({ title, emptyText, requests }: RequestListP
                 {/* whitespace-pre-line : garde les retours à la ligne du message.
                     break-words : un mot très long ne déborde pas sur mobile. */}
                 <p className="mt-4 whitespace-pre-line break-words text-muted">{request.message}</p>
+
+                {/* Seul le destinataire répond, et seulement tant que la demande
+                    est en attente (règles revérifiées par respondToRequest). */}
+                {kind === "received" && request.status === "PENDING" && (
+                  <RequestActions requestId={request.id} />
+                )}
+
+                {/* E-mail de l'autre musicien : présent uniquement si la demande est
+                    acceptée (voir getRequestsForUser). Refusée ou en attente : rien. */}
+                {request.otherEmail && (
+                  <p className="mt-4 break-words rounded-lg bg-primary/10 px-4 py-3">
+                    {kind === "received" ? "Vous avez accepté. " : "Demande acceptée ! "}
+                    Écrivez-lui :{" "}
+                    <a
+                      href={`mailto:${request.otherEmail}`}
+                      className="font-semibold text-violet-200 underline underline-offset-4"
+                    >
+                      {request.otherEmail}
+                    </a>
+                  </p>
+                )}
               </article>
             </li>
           ))}

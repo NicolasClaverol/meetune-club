@@ -1,6 +1,8 @@
 "use server";
-// Server Action : envoi d'une demande de contact depuis le profil public d'un musicien.
+// Server Actions des demandes de contact : envoi (depuis le profil public
+// d'un musicien) et réponse (Accepter / Refuser, depuis /messages).
 
+import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { Prisma } from "@/generated/prisma/client";
 import { getContactStatus } from "@/lib/contacts";
@@ -83,4 +85,65 @@ export async function sendContactRequest(
   }
 
   return { message: "", sent: true };
+}
+
+/** Ce que l'action renvoie aux boutons Accepter / Refuser. */
+export interface RespondState {
+  error?: string;
+}
+
+// Seules réponses possibles. Le statut PENDING (en attente) ne peut pas être
+// « choisi » : une demande ne revient jamais en attente.
+const DECISIONS = ["ACCEPTED", "DECLINED"] as const;
+type Decision = (typeof DECISIONS)[number];
+
+function isDecision(value: string): value is Decision {
+  return (DECISIONS as readonly string[]).includes(value);
+}
+
+export async function respondToRequest(
+  _previous: RespondState,
+  formData: FormData,
+): Promise<RespondState> {
+  // 1. Le destinataire vient de la session, jamais du formulaire.
+  const userId = await requireUserId();
+
+  const requestId = String(formData.get("requestId") ?? "");
+  // 2. La décision vient du bouton cliqué (name="decision"). Un formulaire
+  //    trafiqué pourrait envoyer « PENDING » ou n'importe quoi : refusé.
+  const decision = String(formData.get("decision") ?? "");
+  if (!isDecision(decision)) {
+    return { error: "Réponse inconnue." };
+  }
+
+  // 3. Mise à jour PROTÉGÉE PAR LE FILTRE LUI-MÊME : la ligne n'est modifiée
+  //    que si les trois conditions sont vraies en même temps :
+  //    - c'est bien cette demande (id),
+  //    - le compte connecté en est le DESTINATAIRE (toId),
+  //    - elle est encore en attente (une réponse est définitive).
+  //    updateMany (et non update) accepte un filtre sur plusieurs colonnes et
+  //    renvoie le nombre de lignes modifiées. Vérification et écriture se font
+  //    en une seule requête : rien ne peut changer entre les deux.
+  //    L'identifiant de la demande peut donc rester dans le formulaire sans
+  //    danger : changer cet identifiant ne donne accès à aucune autre demande.
+  let count: number;
+  try {
+    ({ count } = await prisma.contactRequest.updateMany({
+      where: { id: requestId, toId: userId, status: "PENDING" },
+      data: { status: decision },
+    }));
+  } catch (error) {
+    console.error("Erreur pendant la réponse à une demande de contact :", error);
+    return { error: "Un problème technique empêche l'enregistrement. Réessayez dans un instant." };
+  }
+
+  // 0 ligne modifiée : la demande n'existe pas, appartient à quelqu'un
+  // d'autre, ou a déjà reçu une réponse. Un seul message, qui ne dit pas lequel.
+  if (count === 0) {
+    return { error: "Cette demande n'existe pas ou a déjà reçu une réponse." };
+  }
+
+  // 4. On réaffiche /messages avec les données à jour (statut, e-mail révélé).
+  refresh();
+  return {};
 }

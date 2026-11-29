@@ -36,7 +36,7 @@ const otherProfile = { select: { profile: { select: { id: true, name: true, hue:
 export async function getRequestsForUser(userId: string) {
   // Le filtre (toId ou fromId = le compte connecté) est la vraie protection :
   // la requête ne peut renvoyer que les demandes qui concernent ce compte.
-  const [received, sent] = await Promise.all([
+  const [received, sent, accepted] = await Promise.all([
     prisma.contactRequest.findMany({
       where: { toId: userId },
       orderBy: { createdAt: "desc" },
@@ -47,13 +47,46 @@ export async function getRequestsForUser(userId: string) {
       orderBy: { createdAt: "desc" },
       select: { id: true, message: true, status: true, createdAt: true, to: otherProfile },
     }),
+    // E-mails : une requête à part, qui ne lit QUE les demandes acceptées.
+    // Pour une demande en attente ou refusée, l'adresse n'est même pas lue
+    // en base : impossible de l'afficher par erreur.
+    prisma.contactRequest.findMany({
+      where: { status: "ACCEPTED", OR: [{ toId: userId }, { fromId: userId }] },
+      select: {
+        id: true,
+        fromId: true,
+        from: { select: { email: true } },
+        to: { select: { email: true } },
+      },
+    }),
   ]);
+
+  // Pour chaque demande acceptée : l'e-mail de L'AUTRE (l'expéditeur si je suis
+  // le destinataire, le destinataire si je suis l'expéditeur), jamais le mien.
+  const otherEmail = new Map(
+    accepted.map((request) => [
+      request.id,
+      request.fromId === userId ? request.to.email : request.from.email,
+    ]),
+  );
+  // Double sécurité : l'e-mail n'est rattaché qu'à une demande dont le statut
+  // lu dans la liste est aussi « acceptée ».
+  const emailFor = (request: { id: string; status: RequestStatus }) =>
+    request.status === "ACCEPTED" ? (otherEmail.get(request.id) ?? null) : null;
 
   // On aplatit : « l'autre musicien » s'appelle other dans les deux listes,
   // ce qui permet d'afficher les deux avec le même composant.
   return {
-    received: received.map(({ from, ...request }) => ({ ...request, other: from.profile })),
-    sent: sent.map(({ to, ...request }) => ({ ...request, other: to.profile })),
+    received: received.map(({ from, ...request }) => ({
+      ...request,
+      other: from.profile,
+      otherEmail: emailFor(request),
+    })),
+    sent: sent.map(({ to, ...request }) => ({
+      ...request,
+      other: to.profile,
+      otherEmail: emailFor(request),
+    })),
   };
 }
 

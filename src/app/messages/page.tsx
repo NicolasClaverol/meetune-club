@@ -26,11 +26,13 @@ async function Requests() {
   return (
     <div className="flex flex-col gap-10">
       <RequestList
+        kind="received"
         title="Demandes reçues"
         emptyText="Aucune demande reçue pour l'instant."
         requests={received}
       />
       <RequestList
+        kind="sent"
         title="Demandes envoyées"
         emptyText="Vous n'avez encore contacté personne. Explorez les profils pour trouver des musiciens."
         requests={sent}
