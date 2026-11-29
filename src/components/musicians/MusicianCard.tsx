@@ -2,7 +2,7 @@ import Link from "next/link";
 import Avatar from "@/components/ui/Avatar";
 import Badge from "@/components/ui/Badge";
 import InstrumentLabel from "@/components/ui/InstrumentLabel";
-import { LEVEL_LABELS } from "@/lib/labels";
+import { cityLabel, LEVEL_LABELS } from "@/lib/labels";
 import type { Musician } from "@/lib/musicians";
 
 interface MusicianCardProps {
@@ -24,7 +24,7 @@ export default function MusicianCard({ musician, headingLevel = "h2" }: Musician
         <Avatar name={musician.name} hue={musician.hue} />
         <div>
           <Heading className="text-lg font-bold">{musician.name}</Heading>
-          <p className="text-sm text-muted">{musician.city}</p>
+          <p className="text-sm text-muted">{cityLabel(musician.city, musician.department)}</p>
         </div>
       </div>
 

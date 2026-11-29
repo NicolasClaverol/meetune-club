@@ -3,6 +3,12 @@
 
 import { redirect } from "next/navigation";
 import type { Level } from "@/generated/prisma/enums";
+import {
+  CommuneServiceError,
+  findCommuneByName,
+  getCommuneByCode,
+  type Commune,
+} from "@/lib/communes";
 import { prisma } from "@/lib/db";
 import { getReferenceLists } from "@/lib/musicians";
 import { requireUserId } from "@/lib/session";
@@ -46,6 +52,7 @@ export async function saveProfile(
   const values: ProfileValues = {
     name: readText(formData, "name"),
     city: readText(formData, "city"),
+    cityCode: readText(formData, "cityCode"),
     level: readText(formData, "level"),
     bio: readText(formData, "bio"),
     youtubeUrl: readText(formData, "youtubeUrl"),
@@ -60,9 +67,39 @@ export async function saveProfile(
     return { errors, values };
   }
 
+  // 3. La commune, VÉRIFIÉE auprès de l'API. Le formulaire n'envoie que le
+  //    texte tapé et, si une suggestion a été choisie, son code INSEE. Nom
+  //    officiel, département et coordonnées viennent toujours de l'API : une
+  //    valeur trafiquée dans le navigateur n'entre jamais en base.
+  let commune: Commune | null;
+  try {
+    commune = await resolveCommune(userId, values);
+  } catch (error) {
+    if (!(error instanceof CommuneServiceError)) throw error;
+    // L'API ne répond pas : on n'enregistre pas une commune non vérifiée.
+    // Le formulaire garde toutes les saisies, il suffit de renvoyer plus tard.
+    console.error("API des communes indisponible :", error);
+    return {
+      errors: {},
+      message:
+        "Le service des communes est momentanément indisponible. Réessayez dans un instant : vos informations sont conservées.",
+      values,
+    };
+  }
+  if (!commune) {
+    return {
+      errors: { city: "Commune introuvable. Choisissez votre commune dans la liste des suggestions." },
+      values,
+    };
+  }
+
   const fields = {
     name: values.name,
-    city: values.city,
+    city: commune.name,
+    cityCode: commune.code,
+    department: commune.department,
+    latitude: commune.latitude,
+    longitude: commune.longitude,
     // validateProfile a vérifié que le niveau fait partie de l'enum : on peut
     // l'annoncer à TypeScript (as Level).
     level: values.level as Level,
@@ -71,7 +108,7 @@ export async function saveProfile(
     youtubeUrl: values.youtubeUrl || null,
   };
 
-  // 3. Enregistrement. upsert = « crée le profil de ce compte s'il n'existe
+  // 4. Enregistrement. upsert = « crée le profil de ce compte s'il n'existe
   //    pas, sinon mets-le à jour ». Une seule action sert donc aux deux pages.
   //    userId est @unique dans le schéma : un compte ne peut avoir qu'un profil.
   let profileId: string;
@@ -109,7 +146,44 @@ export async function saveProfile(
     };
   }
 
-  // 4. On montre le résultat : la page publique du profil. Le redirect est hors
+  // 5. On montre le résultat : la page publique du profil. Le redirect est hors
   //    du try, car il fonctionne en lançant une erreur que le catch avalerait.
   redirect(`/musiciens/${profileId}`);
+}
+
+/**
+ * Commune à enregistrer pour ce profil, ou null si elle est introuvable.
+ * Lève CommuneServiceError si l'API ne répond pas.
+ */
+async function resolveCommune(userId: string, values: ProfileValues): Promise<Commune | null> {
+  if (values.cityCode) {
+    // Même code qu'à l'enregistrement précédent : la commune a déjà été
+    // vérifiée, on reprend ce qui est en base sans interroger l'API.
+    const saved = await prisma.profile.findUnique({
+      where: { userId },
+      select: { city: true, cityCode: true, department: true, latitude: true, longitude: true },
+    });
+    if (
+      saved?.cityCode === values.cityCode &&
+      saved.department !== null &&
+      saved.latitude !== null &&
+      saved.longitude !== null
+    ) {
+      return {
+        code: saved.cityCode,
+        name: saved.city,
+        department: saved.department,
+        latitude: saved.latitude,
+        longitude: saved.longitude,
+      };
+    }
+    // Nouveau code : l'API dit s'il existe et renvoie ses vraies données.
+    return getCommuneByCode(values.cityCode);
+  }
+
+  // Aucune suggestion choisie (navigateur sans JavaScript, ou nom tapé sans
+  // cliquer) : on cherche le nom, et la commune la plus peuplée de ce nom
+  // est retenue. Le profil public affiche ensuite « Saint-Denis (974) » :
+  // le choix fait est visible.
+  return findCommuneByName(values.city);
 }

@@ -69,6 +69,8 @@ export const BIO_MAX = 1000;
 export interface ProfileValues {
   name: string;
   city: string;
+  /** Code INSEE de la suggestion choisie, vide si aucune (voir CommuneCombobox). */
+  cityCode: string;
   level: string;
   bio: string;
   youtubeUrl: string;
@@ -81,6 +83,7 @@ export interface ProfileValues {
 export const EMPTY_PROFILE: ProfileValues = {
   name: "",
   city: "",
+  cityCode: "",
   level: "",
   bio: "",
   youtubeUrl: "",
@@ -140,7 +143,9 @@ const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1
 export function validateProfile(values: ProfileValues, lists: ReferenceLists): ProfileErrors {
   const errors: ProfileErrors = {
     name: checkText(values.name, 2, NAME_MAX, "votre nom"),
-    city: checkText(values.city, 2, CITY_MAX, "votre ville"),
+    // Le texte tapé doit être présent ; la commune elle-même est ensuite
+    // vérifiée auprès de l'API par saveProfile.
+    city: checkText(values.city, 1, CITY_MAX, "votre commune"),
     bio: checkText(values.bio, BIO_MIN, BIO_MAX, "votre présentation"),
     instruments: checkChoices(values.instruments, lists.instruments, "un instrument"),
     genres: checkChoices(values.genres, lists.genres, "un genre"),

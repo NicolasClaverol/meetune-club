@@ -57,3 +57,8 @@ export function instrumentEmoji(name: string): string {
     ? INSTRUMENT_EMOJIS[name as Instrument]
     : "🎵";
 }
+
+/** Commune affichée : « Lyon (69) », ou « Lyon » si le département est inconnu (ancien profil). */
+export function cityLabel(city: string, department: string | null): string {
+  return department ? `${city} (${department})` : city;
+}

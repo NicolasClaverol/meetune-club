@@ -6,7 +6,7 @@ import ContactSection from "@/components/contact/ContactSection";
 import Avatar from "@/components/ui/Avatar";
 import Badge from "@/components/ui/Badge";
 import InstrumentLabel from "@/components/ui/InstrumentLabel";
-import { GOAL_LABELS, LEVEL_LABELS } from "@/lib/labels";
+import { cityLabel, GOAL_LABELS, LEVEL_LABELS } from "@/lib/labels";
 import { getMusicianById } from "@/lib/musicians";
 
 // Pas de generateStaticParams : les profils sont lus dans la base à chaque
@@ -57,7 +57,7 @@ export default async function MusicianProfilePage({ params }: PageProps<"/musici
           <div>
             <h1 className="text-3xl font-bold sm:text-4xl">{musician.name}</h1>
             <p className="mt-1 text-muted">
-              {musician.city} · Niveau{" "}
+              {cityLabel(musician.city, musician.department)} · Niveau{" "}
               <span className="text-foreground">{LEVEL_LABELS[musician.level]}</span>
             </p>
           </div>

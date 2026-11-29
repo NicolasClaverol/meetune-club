@@ -4,6 +4,7 @@
 // et le texte du bouton changent.
 
 import { useActionState } from "react";
+import CommuneCombobox from "@/components/ui/CommuneCombobox";
 import FormField from "@/components/ui/FormField";
 import InstrumentLabel from "@/components/ui/InstrumentLabel";
 import { GOAL_LABELS, LEVEL_LABELS } from "@/lib/labels";
@@ -12,7 +13,6 @@ import type { ReferenceLists } from "@/lib/musicians";
 import {
   BIO_MAX,
   BIO_MIN,
-  CITY_MAX,
   NAME_MAX,
   type ProfileValues,
 } from "@/lib/validation";
@@ -102,14 +102,16 @@ export default function ProfileForm({ lists, initialValues, submitLabel }: Profi
         defaultValue={values.name}
         error={errors.name}
       />
-      <FormField
+      <CommuneCombobox
         id="profil-city"
-        name="city"
-        label="Ville"
-        type="text"
-        autoComplete="address-level2"
-        maxLength={CITY_MAX}
-        defaultValue={values.city}
+        label="Commune"
+        nameField="city"
+        codeField="cityCode"
+        defaultName={values.city}
+        defaultCode={values.cityCode}
+        required
+        placeholder="Ex. : Lyon"
+        hint="Tapez au moins 2 lettres, puis choisissez votre commune dans la liste."
         error={errors.city}
       />
 

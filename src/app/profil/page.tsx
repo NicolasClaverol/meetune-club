@@ -22,6 +22,7 @@ function toFormValues(profile: Musician): ProfileValues {
   return {
     name: profile.name,
     city: profile.city,
+    cityCode: profile.cityCode ?? "", // null en base (ancien profil) = aucun code
     level: profile.level,
     bio: profile.bio,
     youtubeUrl: profile.youtubeUrl ?? "", // null en base = champ vide
@@ -51,6 +52,14 @@ async function EditProfileForm() {
           Voir mon profil public
         </Link>
       </p>
+      {/* Profil créé avant la recherche par proximité : pas encore de commune
+          vérifiée, donc absent des recherches par distance. */}
+      {!profile.cityCode && (
+        <p className="mb-6 rounded-lg bg-primary/10 px-4 py-3">
+          Choisissez votre commune dans la liste des suggestions pour apparaître dans les
+          recherches par distance.
+        </p>
+      )}
       <ProfileForm
         lists={lists}
         initialValues={toFormValues(profile)}
